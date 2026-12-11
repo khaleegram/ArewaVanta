@@ -157,6 +157,10 @@ final class ConverseWithAssistant
                     $locked->proposals()->whereIn('id', $previousProposals)->update(['status' => 'superseded', 'updated_at' => now()]);
                 }
                 $prepared = $locked->proposals()->where('message_id', $response->id)->first();
+                if ($prepared === null && ! empty($answer['corrections']) && empty($answer['csv_imports'])) {
+                    $why = collect($warnings)->first(fn ($w): bool => str_contains((string) $w, 'No correction prepared') || str_contains((string) $w, 'appears in slots')) ?? 'the changes did not pass the checks';
+                    $response->content = "I could not prepare a saveable review this time, so there is nothing to accept yet.\n\nReason: ".$why."\n\nTell me which player or slot to use and I will rebuild it.";
+                }
                 if (($prepared?->preview['kind'] ?? null) === 'csv_import') {
                     $preview = $prepared->preview;
                     $summary = 'Review ready: '.count($preview['games']).' games for '.implode(' / ', array_unique(array_column($context['schedule'], 'date'))).'.';

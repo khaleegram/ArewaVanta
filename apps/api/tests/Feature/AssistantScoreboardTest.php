@@ -79,6 +79,22 @@ final class AssistantScoreboardTest extends TestCase
         Http::assertSentCount(3);
     }
 
+    public function test_two_scoreboard_lines_for_one_profile_are_merged_instead_of_losing_the_whole_review(): void
+    {
+        [$organizer, $eventId, $matchId, $kano] = $this->competition();
+        $this->fakeProviders(modelReply: ['reply' => 'Ready.', 'corrections' => []], team12: [['name' => 'GrBtness', 'kills' => 8], ['name' => 'GrBtnes5', 'kills' => 5]]);
+        $thread = $this->actingAs($organizer, 'sanctum')->postJson("/api/v1/manage/events/{$eventId}/assistant-threads")->json('data');
+        $this->actingAs($organizer, 'sanctum')->post("/api/v1/manage/assistant-threads/{$thread['id']}/messages", [
+            'client_id' => (string) Str::uuid(), 'message' => 'enter it', 'match_id' => $matchId,
+            'images' => [UploadedFile::fake()->image('board.png', 1200, 800)],
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $proposal = AssistantProposal::query()->where('thread_id', $thread['id'])->sole();
+        $row = collect($proposal->payload['rows'])->firstWhere('squad_id', $kano->id);
+        $this->assertCount(1, $row['players']);
+        $this->assertSame(13, collect($proposal->preview['rows'])->firstWhere('squad_id', $kano->id)['after']['team_kills']);
+    }
+
     public function test_unknown_slot_team_is_reported_not_entered_and_not_blocking_the_rest(): void
     {
         [$organizer, $eventId, $matchId] = $this->competition();
@@ -144,12 +160,12 @@ final class AssistantScoreboardTest extends TestCase
     /** @param array<string, mixed> $modelReply
      * @param  list<array<string, mixed>>  $extra
      */
-    private function fakeProviders(array $modelReply, array $extra = [], bool $secondRead = false): void
+    private function fakeProviders(array $modelReply, array $extra = [], bool $secondRead = false, ?array $team12 = null): void
     {
         Storage::fake('local');
         config(['services.deepseek.key' => 'test-key']);
         $reader = ['teams' => [
-            ['team_label' => 'TEAM12', 'team_number' => 12, 'placement' => 1, 'players' => [['name' => 'GrBtness', 'kills' => 13], ['name' => 'SomeGuest', 'kills' => 4]]],
+            ['team_label' => 'TEAM12', 'team_number' => 12, 'placement' => 1, 'players' => $team12 ?? [['name' => 'GrBtness', 'kills' => 13], ['name' => 'SomeGuest', 'kills' => 4]]],
             ['team_label' => 'TEAM6', 'team_number' => 6, 'placement' => 2, 'players' => [['name' => 'SILKY', 'kills' => 7]]],
             ...$extra,
         ], 'warnings' => []];

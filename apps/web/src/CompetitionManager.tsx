@@ -196,6 +196,7 @@ export function Shell({
                 Competitions
               </a>
             )}
+            {organizer && <a href="/manage/assistant">Assistant</a>}
             <a
               href="/manage/directory"
               aria-current={section === "directory" ? "page" : undefined}

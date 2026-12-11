@@ -352,3 +352,14 @@
 .chat-extracting { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; background: #eef3e8; font-size: .82rem; display: flex; align-items: center; gap: 4px; }
 .assistant-attachments .assistant-clip { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border: 1px solid #87a282; border-radius: 999px; background: #eaf0e5; font-size: .8rem; max-width: 100%; }
 .assistant-attachments .assistant-clip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.review-dock { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #14301f; color: #fff; border-top: 1px solid #0c2014; }
+.review-dock-info { flex: 1 1 auto; min-width: 0; text-align: left; background: none; border: 0; color: inherit; padding: 2px 4px; }
+.review-dock-info strong, .review-dock-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-dock-info small { opacity: .75; font-size: .75rem; }
+.assistant-page .review-dock .assistant-primary { flex: 0 0 auto; min-height: 46px; padding: 0 16px; background: #7bdc6a; color: #0c2014; font-weight: 800; border: 0; border-radius: 12px; }
+.assistant-page .review-dock .review-dock-no { flex: 0 0 auto; min-height: 46px; width: 46px; padding: 0; background: #ffffff1f; color: #fff; border: 0; border-radius: 12px; }
+.assistant-launcher { max-width: 560px; margin: 24px auto; padding: 0 16px; }
+.assistant-launcher ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+.assistant-launcher a { display: block; padding: 14px 16px; border: 1px solid #d3ddcd; border-radius: 14px; background: #fffefa; color: inherit; text-decoration: none; }
+.assistant-launcher small { display: block; opacity: .7; }

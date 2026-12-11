@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "./api/client";
-import type { ManageEvent } from "./api/types";
+import type { ManageEvent, ManageEventSummary } from "./api/types";
 import type { AssistantCsv, AssistantEvidence, AssistantIssue, AssistantMessage, AssistantMessageInput, AssistantProposal, AssistantProposalEdit, AssistantScore, AssistantThread, AssistantThreadSummary } from "./assistantTypes";
 import { Shell, SignIn, type Session } from "./CompetitionManager";
 import { clearStoredToken, getStoredToken } from "./authStorage";
@@ -124,8 +124,29 @@ export default function OrganizerAssistant({ eventId }: { eventId: string }) {
   return <Shell session={session} onLogout={logout}>
     {checking ? <p className="manage-notice">Checking your session…</p>
       : !session ? <><SignIn onSuccess={setSession} />{error && <p className="manage-error">{error}</p>}</>
-      : <AssistantDesk key={`${session.user.id}:${eventId}`} token={session.token} eventId={eventId} />}
+      : eventId ? <AssistantDesk key={`${session.user.id}:${eventId}`} token={session.token} eventId={eventId} /> : <AssistantLauncher token={session.token} />}
   </Shell>;
+}
+
+function AssistantLauncher({ token }: { token: string }) {
+  const [events, setEvents] = useState<ManageEventSummary[] | null>(null);
+  const [error, setError] = useState("");
+  const picking = new URLSearchParams(location.search).has("pick");
+  useEffect(() => {
+    const controller = new AbortController();
+    api.manageEvents(token, 1, controller.signal).then(({ data }) => {
+      const today = new Date().toISOString().slice(0, 10);
+      const sorted = [...data].filter((e) => !e.skipped_at).sort((a, b) => (b.start_date ?? "").localeCompare(a.start_date ?? ""));
+      const remembered = localStorage.getItem("assistant-last-event");
+      const current = sorted.find((e) => e.id === remembered) ?? sorted.find((e) => (e.start_date ?? "") <= today) ?? sorted[0];
+      if (!picking && current) { location.replace(`/manage/competitions/${encodeURIComponent(current.id)}/assistant`); return; }
+      setEvents(sorted);
+    }).catch((e) => { if (!controller.signal.aborted) setError(explain(e)); });
+    return () => controller.abort();
+  }, [token, picking]);
+  if (error) return <p className="manage-error" role="alert">{error}</p>;
+  if (!events) return <p className="manage-notice">Opening the assistant…</p>;
+  return <section className="assistant-launcher"><h1>Which competition?</h1>{events.length === 0 && <p>No competitions yet.</p>}<ul>{events.map((e) => <li key={e.id}><a href={`/manage/competitions/${encodeURIComponent(e.id)}/assistant`} onClick={() => localStorage.setItem("assistant-last-event", e.id)}><strong>{e.title}</strong><small>{e.start_date ?? "No date"} · {e.scored_match_count}/{e.match_count} games scored</small></a></li>)}</ul></section>;
 }
 
 function AssistantDesk({ token, eventId }: { token: string; eventId: string }) {
@@ -159,6 +180,7 @@ function AssistantDesk({ token, eventId }: { token: string; eventId: string }) {
   const validMatch = matchId === "" || matches.some((m) => m.id === matchId);
   const matchLink = `/manage/competitions/${encodeURIComponent(eventId)}/results`;
 
+  useEffect(() => { localStorage.setItem("assistant-last-event", eventId); }, [eventId]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError("");
@@ -379,6 +401,17 @@ function AssistantDesk({ token, eventId }: { token: string; eventId: string }) {
       </div>
       {!atEnd && !opening && hasMessages && <button type="button" className="assistant-jump" onClick={() => scrollToLatest()} aria-label="Jump to the latest message">↓</button>}
     </div>
+    {pendingProposals.length > 0 && !working && (() => {
+      const p = pendingProposals[pendingProposals.length - 1];
+      const kind = p.preview.kind;
+      const count = kind === "admin_action" ? p.preview.items?.length ?? 0 : kind === "csv_import" ? p.preview.games?.length ?? 0 : p.preview.rows?.length ?? 0;
+      const label = kind === "admin_action" ? `Apply ${count} changes` : kind === "csv_import" ? `Save ${count} games` : `Save ${count} teams`;
+      return <div className="review-dock" role="region" aria-label="A review is waiting for your approval">
+        <button type="button" className="review-dock-info" onClick={() => document.getElementById(`assistant-proposal-${p.id}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}><strong>{p.title.replace(/ · Isolated$/, "")}</strong><small>Not saved yet{pendingProposals.length > 1 ? ` · +${pendingProposals.length - 1} more` : ""} · tap to look</small></button>
+        <button type="button" className="assistant-primary" disabled={blocked} onClick={() => void decide(p, "accept")}>{label}</button>
+        <button type="button" className="review-dock-no" disabled={blocked} aria-label="Discard this review" onClick={() => void decide(p, "reject")}>✕</button>
+      </div>;
+    })()}
     {(notice || error) && <p className={`chat-banner${error ? " is-error" : ""}`} role={error ? "alert" : "status"}>{error || notice}<button type="button" aria-label="Dismiss" onClick={() => { setError(""); setNotice(""); }}>×</button></p>}
     <form className="assistant-composer chat-composer" onSubmit={submit} aria-label="Message the organizer assistant">
       {!working && <div className="chat-quick" role="group" aria-label="Suggestions">{quick.map(([label, message]) => <button type="button" key={label} disabled={blocked} onClick={() => quickSend(message)}>{label}</button>)}</div>}
@@ -397,7 +430,7 @@ function AssistantDesk({ token, eventId }: { token: string; eventId: string }) {
     {sheet === "context" && <Sheet title="Game for this review" onClose={() => setSheet(null)}>
       <label className="chat-field">Game<select value={validMatch ? matchId : ""} disabled={blocked} onChange={(e) => { setMatchId(e.target.value); updateUrl(threadId, e.target.value); }}><option value="">Compare this competition</option>{matches.map((match) => <option key={match.id} value={match.id}>{formatDate(match.date)} · G{match.match_index} · {match.map_label}</option>)}</select></label>
       <p className="assistant-context-note">Results go to {(event.days ?? []).map((day) => formatDate(day.date)).join(" / ")}. If you name another game in your message, I use that one.</p>
-      <div className="chat-sheet-actions"><a href={`${matchLink}${matchId ? `?match=${encodeURIComponent(matchId)}` : ""}`} target="_blank" rel="noreferrer">Open Match desk ↗</a><button type="button" className="assistant-primary" onClick={() => setSheet(null)}>Done</button></div>
+      <div className="chat-sheet-actions"><a href="/manage/assistant?pick=1">Switch competition</a><a href={`${matchLink}${matchId ? `?match=${encodeURIComponent(matchId)}` : ""}`} target="_blank" rel="noreferrer">Open Match desk ↗</a><button type="button" className="assistant-primary" onClick={() => setSheet(null)}>Done</button></div>
     </Sheet>}
     {sheet === "history" && <Sheet title="Reviews" onClose={() => setSheet(null)}>
       <button type="button" className="chat-history-item is-new" disabled={blocked} onClick={() => { chooseThread(""); setSheet(null); }}>＋ New review</button>

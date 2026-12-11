@@ -258,6 +258,18 @@ final class AssistantScoreboards
 
                     continue;
                 }
+                $existing = false;
+                foreach ($updates as $position => $kept) {
+                    if (isset($update['player_id'], $kept['player_id']) && $kept['player_id'] === $update['player_id']) {
+                        $existing = $position;
+                    }
+                }
+                if ($existing !== false) {
+                    $updates[$existing]['kills'] = ($updates[$existing]['kills'] ?? 0) + ($update['kills'] ?? 0);
+                    $warnings[] = $player['name'].' and '.($updates[$existing]['seen_as'] ?? 'another line').' ('.$label.') are the same profile, so their kills are added together.';
+
+                    continue;
+                }
                 $updates[] = $update;
             }
             if ($updates !== []) {
