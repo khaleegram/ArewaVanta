@@ -72,3 +72,10 @@
 .ik-savebar .ik-primary { background: #7bdc6a; color: #0c2014; min-width: 140px; } .ik-discard { min-height: 46px; padding: 0 14px; border-radius: 12px; border: 0; background: #ffffff22; color: #fff; font: inherit; }
 .ik-proof img { width: 100%; border-radius: 10px; margin-bottom: 10px; }
 @media (min-width: 760px) { .ik-games { gap: 12px; } .ik-savebar { left: 50%; right: auto; width: 640px; transform: translateX(-50%); border-radius: 16px 16px 0 0; } }
+.ik-rule { margin: 8px 0; padding: 8px 12px; background: #fff3e0; border-radius: 12px; font-size: .88rem; }
+.ik-impact { margin: 8px 0; background: #eef6f0; border-radius: 12px; padding: 8px 12px; } .ik-impact summary { font-weight: 600; cursor: pointer; }
+.ik-impact ul { list-style: none; margin: 8px 0 0; padding: 0; } .ik-impact li { display: grid; grid-template-columns: 28px 1fr auto auto; gap: 8px; padding: 4px 0; font-size: .88rem; } .ik-impact em { font-style: normal; opacity: .8; } .ik-impact i { font-style: normal; font-weight: 600; }
+.ik-command { display: flex; gap: 8px; margin: 12px 0 84px; } .ik-command input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #c9d3cc; border-radius: 12px; font: inherit; } .ik-command button { padding: 10px 16px; border: 0; border-radius: 12px; background: #14301f; color: #fff; font: inherit; }
+.ik-reply { margin: -76px 0 84px; padding: 8px 12px; background: #eef6f0; border-radius: 12px; font-size: .9rem; }
+.ik-check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; font-size: .9rem; }
+.ik-memory { list-style: none; margin: 0; padding: 0; } .ik-memory li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e3e8e4; } .ik-memory button { border: 0; background: none; color: #a33; font: inherit; }

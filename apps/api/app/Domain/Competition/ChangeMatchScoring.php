@@ -56,7 +56,7 @@ final class ChangeMatchScoring
                         : null;
                     $result->forceFill([
                         'kill_points' => $score?->killPoints ?? '0', 'placement_points' => $score?->placementPoints,
-                        'placement_multiplier' => $score?->placementMultiplier, 'total_points' => $score?->totalPoints ?? '0',
+                        'placement_multiplier' => $score?->placementMultiplier, 'total_points' => $result->points_override !== null ? (string) $result->points_override : ($score?->totalPoints ?? '0'),
                     ])->save();
                 }
                 $current->forceFill(['lock_version' => $current->lock_version + 1, 'rules_snapshot' => $snapshot, 'authored_by' => $actor->id, 'published_at' => now()])->save();

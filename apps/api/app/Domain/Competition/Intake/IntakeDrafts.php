@@ -13,6 +13,7 @@ use App\Models\CompetitionEvent;
 use App\Models\CompetitionMatch;
 use App\Models\IntakeDraft;
 use App\Models\IntakeFile;
+use App\Models\IntakeRuling;
 use App\Models\Player;
 use App\Models\PlayerAlias;
 use App\Models\User;
@@ -32,6 +33,7 @@ final class IntakeDrafts
         private readonly IntakeSheet $sheets,
         private readonly GameInference $inference,
         private readonly ResultPermissions $permissions,
+        private readonly PublishIntakeDraft $publisher,
     ) {}
 
     /** @param  list<UploadedFile>  $files */
@@ -63,6 +65,9 @@ final class IntakeDrafts
     /** Reads the files and builds the first draft. Safe to run after the response was sent. */
     public function process(IntakeDraft $draft): void
     {
+        if ($draft->refresh()->status !== 'reading') {
+            return;
+        }
         try {
             $files = [];
             foreach ($draft->files()->orderBy('id')->get() as $file) {
@@ -109,7 +114,8 @@ final class IntakeDrafts
                 }
             }
         }
-        $built = $this->builder->build($teams, $sheet, ['links' => $decisions['links'], 'skips' => $decisions['skips'], 'creates' => $decisions['creates']]);
+        $built = $this->builder->build($teams, $sheet, ['links' => $decisions['links'], 'skips' => $decisions['skips'], 'creates' => $decisions['creates'], 'penalties' => $decisions['penalties'],
+            'wrong_slot_scores_zero' => IntakeRuling::query()->where('event_id', $draft->event_id)->where('kind', IntakeRuling::WRONG_SLOT_ZERO)->where('active', true)->exists()]);
         $built['rows'] = array_values(array_filter($built['rows'], fn (array $row): bool => ! in_array($row['key'], $decisions['drops'], true)));
         $built['match'] = ['id' => $match->id, 'date' => $sheet['date'], 'game' => $sheet['game']];
         $built['squads'] = array_values(array_map(fn (int $slot, array $entry): array => ['slot' => $slot, 'squad_id' => $entry['squad_id'], 'name' => $entry['name'], 'clan' => $entry['clan']], array_keys($sheet['slots']), $sheet['slots']));
@@ -124,13 +130,13 @@ final class IntakeDrafts
     {
         abort_unless($this->permissions->canManage($actor, CompetitionEvent::query()->findOrFail($draft->event_id)), 403);
 
-        return DB::transaction(function () use ($draft, $version, $ops): IntakeDraft {
+        return DB::transaction(function () use ($actor, $draft, $version, $ops): IntakeDraft {
             $draft = IntakeDraft::query()->lockForUpdate()->findOrFail($draft->id);
             abort_unless(in_array($draft->status, ['ready', 'failed'], true), 409, 'This review is already finished.');
             abort_unless($draft->version === $version, 409, 'This review changed in another window. Reload it to see the latest.');
             $decisions = [...$this->emptyDecisions(), ...($draft->decisions ?? [])];
             foreach ($ops as $op) {
-                $this->apply($draft, $decisions, (array) $op);
+                $this->apply($actor, $draft, $decisions, (array) $op);
             }
             $draft->forceFill(['decisions' => $decisions, 'version' => $draft->version + 1])->save();
             $this->rebuild($draft);
@@ -156,6 +162,7 @@ final class IntakeDrafts
             'match' => $match === null ? null : ['id' => $match->id, 'date' => $match->day->event_date->toDateString(), 'game' => (int) $match->match_index, 'map' => $match->map_label],
             'game' => $draft->game, 'draft' => $draft->draft, 'warnings' => $draft->reading['warnings'] ?? [], 'drops' => $draft->decisions['drops'] ?? [],
             'files' => $draft->files()->orderBy('id')->get(['id', 'name'])->map(fn (IntakeFile $f): array => ['id' => $f->id, 'name' => $f->name])->all(),
+            'can_undo' => $this->publisher->canUndo($draft), 'rule_wrong_slot_zero' => IntakeRuling::query()->where('event_id', $draft->event_id)->where('kind', IntakeRuling::WRONG_SLOT_ZERO)->where('active', true)->exists(),
             'published_at' => $draft->published_at?->toIso8601String(), 'updated_at' => $draft->updated_at?->toIso8601String(),
         ];
     }
@@ -203,7 +210,7 @@ final class IntakeDrafts
      * @param  array<string, mixed>  $decisions
      * @param  array<string, mixed>  $op
      */
-    private function apply(IntakeDraft $draft, array &$decisions, array $op): void
+    private function apply(User $actor, IntakeDraft $draft, array &$decisions, array $op): void
     {
         $type = (string) ($op['op'] ?? '');
         $name = isset($op['name']) ? PlayerNameSearch::key((string) $op['name']) : '';
@@ -247,6 +254,15 @@ final class IntakeDrafts
                 abort_unless($name !== '' && ($value === null || (is_int($value) && $value >= 0 && $value <= 999)), 422, 'Kills must be a whole number from 0 to 999.');
                 $decisions['kills'][(string) ($op['key'] ?? '').'|'.$name] = $value;
                 break;
+            case 'penalty':
+                abort_if(($op['key'] ?? '') === '' || ! is_bool($op['on'] ?? null), 422, 'Choose a team.');
+                $decisions['penalties'][(string) $op['key']] = $op['on'];
+                break;
+            case 'ruling':
+                abort_unless(($op['kind'] ?? '') === IntakeRuling::WRONG_SLOT_ZERO && is_bool($op['active'] ?? null), 422, 'Unknown rule.');
+                IntakeRuling::query()->updateOrCreate(['event_id' => $draft->event_id, 'kind' => $op['kind']], ['active' => $op['active'], 'user_id' => $actor->id]);
+                $decisions['penalties'] = [];
+                break;
             case 'rebase':
                 $draft->forceFill(['base_lock_version' => null])->save();
                 break;
@@ -278,6 +294,6 @@ final class IntakeDrafts
     /** @return array<string, mixed> */
     private function emptyDecisions(): array
     {
-        return ['links' => [], 'skips' => [], 'creates' => [], 'rows' => [], 'kills' => [], 'drops' => [], 'squads' => []];
+        return ['links' => [], 'skips' => [], 'creates' => [], 'rows' => [], 'kills' => [], 'drops' => [], 'squads' => [], 'penalties' => []];
     }
 }

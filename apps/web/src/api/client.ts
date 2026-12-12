@@ -1,4 +1,4 @@
-import type { IntakeBoard, IntakeDraft, IntakeOp, IntakePublishResult } from "../intakeTypes";
+import type { IntakeBoard, IntakeDraft, IntakeImpact, IntakeMemory, IntakeOp, IntakePublishResult } from "../intakeTypes";
 import type { AssistantThread, AssistantThreadSummary, AssistantMessageInput, AssistantProposalEdit } from "../assistantTypes";
 import type {
   ApiData,
@@ -753,6 +753,18 @@ export const api = {
     request<ApiData<{ draft: IntakeDraft; result: IntakePublishResult }>>(`/manage/intake/drafts/${key(id)}/publish`, { token, method: "POST" }),
   intakeDiscard: (token: string, id: Id) =>
     request<ApiData<IntakeDraft>>(`/manage/intake/drafts/${key(id)}`, { token, method: "DELETE" }),
+  intakeUndo: (token: string, id: Id) =>
+    request<ApiData<IntakeDraft>>(`/manage/intake/drafts/${key(id)}/undo`, { token, method: "POST" }),
+  intakeImpact: (token: string, id: Id, signal?: AbortSignal) =>
+    request<ApiData<IntakeImpact | null>>(`/manage/intake/drafts/${key(id)}/impact`, { token, signal }),
+  intakeCommand: (token: string, id: Id, version: number, text: string) =>
+    request<ApiData<IntakeDraft> & { reply: string; applied: number }>(`/manage/intake/drafts/${key(id)}/command`, { token, method: "POST", body: { version, text } }),
+  intakeMemory: (token: string, eventId: Id, signal?: AbortSignal) =>
+    request<ApiData<IntakeMemory>>(`/manage/events/${key(eventId)}/intake/memory`, { token, signal }),
+  intakeForget: (token: string, eventId: Id, aliasId: Id) =>
+    request<ApiData<{ deleted: boolean }>>(`/manage/events/${key(eventId)}/intake/aliases/${key(aliasId)}`, { token, method: "DELETE" }),
+  intakeRule: (token: string, eventId: Id, kind: string, active: boolean) =>
+    request<ApiData<{ kind: string; active: boolean }[]>>(`/manage/events/${key(eventId)}/intake/rulings`, { token, method: "PUT", body: { kind, active } }),
   intakeFile: async (token: string, draftId: Id, fileId: Id, signal?: AbortSignal): Promise<Blob> => {
     const response = await fetch(`${base}/manage/intake/drafts/${key(draftId)}/files/${key(fileId)}`, { headers: { Authorization: `Bearer ${token}`, Accept: "image/*" }, cache: "no-store", signal });
     if (!response.ok) throw new ApiError(response.status, "Could not open that screenshot.");

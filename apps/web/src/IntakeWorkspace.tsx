@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "./api/client";
 import type { ManageEventSummary, PublicPlayer } from "./api/types";
-import type { IntakeBoard, IntakeCandidate, IntakeDraft, IntakeGameState, IntakeIssue, IntakeLine, IntakeOp, IntakePublishResult, IntakeRow } from "./intakeTypes";
+import type { IntakeBoard, IntakeCandidate, IntakeDraft, IntakeGameState, IntakeImpact, IntakeIssue, IntakeLine, IntakeMemory, IntakeOp, IntakePublishResult, IntakeRow } from "./intakeTypes";
 import { Shell, SignIn, type Session } from "./CompetitionManager";
 import { clearStoredToken, getStoredToken } from "./authStorage";
 import { disableAdminPush } from "./AdminAlerts";
@@ -59,6 +59,7 @@ function Desk({ token }: { token: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [tile, setTile] = useState<{ matchId: string; title: string; state: IntakeGameState; saved: number } | null>(null);
   const [picker, setPicker] = useState(false);
+  const [memory, setMemory] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,7 +129,7 @@ function Desk({ token }: { token: string }) {
   return <div className="ik-page">
     <header className="ik-top">
       <div><small>Result assistant</small><button type="button" className="ik-event" onClick={() => setPicker(true)}>{current?.title ?? board?.event.title} <span aria-hidden="true">▾</span></button></div>
-      <a className="ik-chat" href={`/manage/competitions/${encodeURIComponent(eventId)}/assistant`}>Ask in chat</a>
+      <button type="button" className="ik-chat" onClick={() => setMemory(true)}>Memory</button>
     </header>
     {error && <p className="ik-banner is-error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss">×</button></p>}
     {busy && <p className="ik-banner" role="status">{busy}</p>}
@@ -150,6 +151,7 @@ function Desk({ token }: { token: string }) {
       <label className="ik-primary-label"><input type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.mp4,.mov" onChange={(e) => { void upload(e.target.files, tile.matchId); e.target.value = ""; }} />Add screenshots for this game</label>
       <a className="ik-link" href={`/manage/competitions/${encodeURIComponent(eventId)}/results?match=${encodeURIComponent(tile.matchId)}`}>Open results by hand ↗</a>
     </Sheet>}
+    {memory && <MemorySheet token={token} eventId={eventId} onClose={() => setMemory(false)} />}
     {picker && <Sheet title="Competition" onClose={() => setPicker(false)}><ul className="ik-pick">{events.map((e) => <li key={e.id}><button type="button" className={e.id === eventId ? "is-current" : ""} onClick={() => { setPicker(false); setBoard(null); setEventId(e.id); history.replaceState(null, "", urlFor(e.id, null)); }}><strong>{e.title}</strong><small>{e.start_date ?? "No date"} · {e.scored_match_count}/{e.match_count} games scored</small></button></li>)}</ul></Sheet>}
   </div>;
 }
@@ -173,6 +175,9 @@ function DraftView({ token, eventId, draftId, board, onClose, onOpen }: { token:
   const [open, setOpen] = useState<string | null>(null);
   const [chooser, setChooser] = useState<{ line: IntakeLine; row: IntakeRow } | { game: true } | { proof: true } | null>(null);
   const [conflict, setConflict] = useState(false);
+  const [impact, setImpact] = useState<IntakeImpact | null>(null);
+  const [command, setCommand] = useState("");
+  const [reply, setReply] = useState("");
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try { const { data } = await api.intakeDraft(token, draftId, signal); setDraft(data); setError(""); }
@@ -184,6 +189,33 @@ function DraftView({ token, eventId, draftId, board, onClose, onOpen }: { token:
     const timer = setInterval(() => void load(), 2500);
     return () => clearInterval(timer);
   }, [draft?.status, load]);
+
+  useEffect(() => {
+    if (draft?.status !== "ready" || !draft.match) { setImpact(null); return; }
+    const controller = new AbortController();
+    const timer = setTimeout(() => { api.intakeImpact(token, draft.id, controller.signal).then(({ data }) => setImpact(data)).catch(() => {}); }, 400);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [token, draft?.id, draft?.version, draft?.status, draft?.match?.id]);
+
+  async function ask(event: React.FormEvent) {
+    event.preventDefault();
+    if (!draft || busy || !command.trim()) return;
+    setBusy(true); setError(""); setReply("");
+    try { const { data, reply: answer } = await api.intakeCommand(token, draft.id, draft.version, command.trim()); setDraft(data); setReply(answer); setCommand(""); }
+    catch (e) { setError(explain(e)); if (e instanceof ApiError && e.status === 409) void load(); }
+    finally { setBusy(false); }
+  }
+  async function undo() {
+    if (!draft || busy) return;
+    setBusy(true); setError("");
+    try { const { data } = await api.intakeUndo(token, draft.id); setDraft(data); setSaved(null); }
+    catch (e) { setError(explain(e)); }
+    finally { setBusy(false); }
+  }
+  async function always(active: boolean) {
+    if (!draft) return;
+    await edit([{ op: "ruling", kind: "wrong_slot_zero", active }]);
+  }
 
   async function edit(ops: IntakeOp[]) {
     if (!draft || busy) return;
@@ -216,6 +248,7 @@ function DraftView({ token, eventId, draftId, board, onClose, onOpen }: { token:
   const title = draft.match ? `${formatDate(draft.match.date)} · Game ${draft.match.game}` : "Which game is this?";
   const games = (board?.days ?? []).flatMap((d) => d.games.map((g) => ({ ...g, date: d.date })));
   const finished = draft.status === "published" || saved !== null;
+  const outOfSlot = rows.some((r) => r.status === "out_of_slot");
 
   return <div className="ik-page ik-draft">
     <header className="ik-top">
@@ -231,17 +264,25 @@ function DraftView({ token, eventId, draftId, board, onClose, onOpen }: { token:
     {draft.status === "failed" && <div className="ik-fail"><strong>I could not read that.</strong><p>{draft.error}</p><div className="ik-actions"><button type="button" onClick={() => void discard()}>Discard and try again</button><a href={`/manage/competitions/${encodeURIComponent(eventId)}/results`}>Enter by hand ↗</a></div></div>}
     {draft.status === "ready" && !draft.match && <GamePicker draft={draft} games={games} busy={busy} onPick={(matchId) => void edit([{ op: "set_game", match_id: matchId }])} />}
 
+    {draft.status === "undone" && <section className="ik-done"><h2>Undone</h2><p>The game is back to how it was before you saved this review.</p><div className="ik-actions"><button type="button" className="ik-primary" onClick={() => onOpen(null)}>Back to the weekend</button></div></section>}
+    {draft.status === "published" && !saved && <section className="ik-done"><h2>✓ Saved</h2><p>This review was saved{draft.published_at ? ` on ${formatDate(draft.published_at.slice(0, 10))}` : ""}.</p><div className="ik-actions">{draft.can_undo && <button type="button" disabled={busy} onClick={() => void undo()}>Undo this save</button>}<button type="button" className="ik-primary" onClick={() => onOpen(null)}>Back to the weekend</button></div></section>}
     {finished && saved && <section className="ik-done"><h2>✓ Saved</h2><p><strong>{saved.saved_teams}</strong> teams{saved.created_players > 0 ? <> · <strong>{saved.created_players}</strong> new player{saved.created_players === 1 ? "" : "s"} created</> : null}</p>
       {saved.held.length > 0 && <p className="ik-note">{saved.held.length} team{saved.held.length === 1 ? "" : "s"} could not be saved because the slot has no squad in this game: {saved.held.map((h) => `slot ${h.slot ?? "?"} (${h.placement !== null ? ordinal(h.placement) : "no place"}, ${h.team_kills ?? "?"} kills)`).join(", ")}. Add the squad to the game, then send the screenshots again.</p>}
-      <div className="ik-actions"><a href={`/manage/competitions/${encodeURIComponent(eventId)}/results?match=${encodeURIComponent(draft.match?.id ?? "")}`}>View results ↗</a><button type="button" className="ik-primary" onClick={() => onOpen(null)}>Back to the weekend</button></div></section>}
+      <div className="ik-actions"><a href={`/manage/competitions/${encodeURIComponent(eventId)}/results?match=${encodeURIComponent(draft.match?.id ?? "")}`}>View results ↗</a>{draft.can_undo && <button type="button" disabled={busy} onClick={() => void undo()}>Undo this save</button>}<button type="button" className="ik-primary" onClick={() => onOpen(null)}>Back to the weekend</button></div></section>}
 
     {draft.status === "ready" && draft.match && body && !finished && <>
       <p className="ik-summary"><strong>{rows.length}</strong> teams · <strong>{kills}</strong> kills{body.stats.new > 0 && <> · <strong>{body.stats.new}</strong> new</>}</p>
       {questions.length > 0 ? <section className="ik-needs"><h2>Needs you · {questions.length}</h2>{questions.map((q, i) => <Question key={`${q.name}:${i}`} issue={q} busy={busy} onOp={(op) => void edit([op])} onSearch={() => { const line = rows.flatMap((r) => r.players.map((p) => ({ line: p, row: r }))).find((x) => x.line.printed === q.name); if (line) setChooser(line); }} />)}</section>
         : <p className="ik-ok">✓ Nothing needs you. Check the teams, then save.</p>}
       {notes.length > 0 && <details className="ik-notes"><summary>{notes.length} note{notes.length === 1 ? "" : "s"}</summary>{notes.map((n, i) => <p key={i} className={`is-${n.level}`}>{n.text}</p>)}</details>}
+      {outOfSlot && <p className="ik-rule">{draft.rule_wrong_slot_zero ? <>Rule on: a squad playing out of its slot scores 0. <button type="button" className="ik-linkish" disabled={busy} onClick={() => void always(false)}>Turn off</button></> : <>A squad played out of its slot. Open it to penalise it, or <button type="button" className="ik-linkish" disabled={busy} onClick={() => void always(true)}>always score 0 for this</button>.</>}</p>}
+      {impact && impact.rows.length > 0 && <details className="ik-impact"><summary>Standings after saving · {impact.rows.length} change{impact.rows.length === 1 ? "" : "s"}</summary><ul>{impact.rows.slice(0, 12).map((r) => <li key={r.squad_id}><b>{r.after_rank}</b><span>{r.clan ?? `Slot ${r.slot ?? "?"}`}</span><em>{r.before_rank === null ? "new" : r.before_rank === r.after_rank ? "=" : r.before_rank > r.after_rank ? `▲${r.before_rank - r.after_rank}` : `▼${r.after_rank - r.before_rank}`}</em><i>{Number(r.after_points)} pts</i></li>)}</ul></details>}
       <ul className="ik-teams">{rows.map((row) => <TeamRow key={row.key} row={row} body={body} open={open === row.key} busy={busy} onToggle={() => setOpen(open === row.key ? null : row.key)} onOp={(op) => void edit([op])} onPlayer={(line) => setChooser({ line, row })} />)}</ul>
       {draft.drops.length > 0 && <p className="ik-note">Removed: {draft.drops.map((key) => <button type="button" className="ik-linkish" key={key} onClick={() => void edit([{ op: "restore", key }])}>slot {key} · restore</button>)}</p>}
+      <form className="ik-command" onSubmit={(e) => void ask(e)}>
+        <input value={command} maxLength={500} disabled={busy} onChange={(e) => setCommand(e.target.value)} placeholder="Tell me a change, e.g. “slot 14 is Kano” or “remove slot 9”" aria-label="Tell the assistant a change" />
+        <button type="submit" disabled={busy || !command.trim()}>Send</button></form>
+      {reply && <p className="ik-reply" role="status">{reply}</p>}
       <div className="ik-savebar"><div><strong>{savable.length}</strong> teams{held > 0 ? <small> · {held} held (no squad)</small> : null}</div>
         <button type="button" className="ik-discard" disabled={busy} onClick={() => void discard()}>Discard</button>
         <button type="button" className="ik-primary" disabled={busy || savable.length === 0} onClick={() => void save()}>{busy ? "…" : `Save ${savable.length} teams`}</button></div>
@@ -281,6 +322,7 @@ function TeamRow({ row, body, open, busy, onToggle, onOp, onPlayer }: { row: Int
         <button type="button" className={`ik-player is-${line.status}`} onClick={() => onPlayer(line)}><span><strong>{line.ign ?? line.printed}</strong>{line.ign && line.ign !== line.printed ? <small>read as “{line.printed}”</small> : null}</span><em>{{ matched: "", linked: "✓ yours", probable: "check", new: "new", ambiguous: "who?", unattributed: "no profile", unreadable: "unreadable", skipped: "left out" }[line.status]}</em></button>
         <NumberField value={line.kills} label={`Kills for ${line.printed}`} disabled={busy} onCommit={(v) => onOp({ op: "kills", key: row.key, name: line.printed, kills: v })} /></li>)}</ul>
       {row.unattributed_kills > 0 && <p className="ik-note">{row.unattributed_kills} kills belong to players without a profile; they stay in the team total.</p>}
+      {row.status === "out_of_slot" && <label className="ik-check"><input type="checkbox" disabled={busy} checked={row.penalty !== null} onChange={(e) => onOp({ op: "penalty", key: row.key, on: e.target.checked })} /> Score this team 0 points (played out of its slot)</label>}
       <button type="button" className="ik-quiet" disabled={busy} onClick={() => onOp({ op: "drop", key: row.key })}>Remove this team from the review</button>
     </div>}
   </li>;
@@ -318,4 +360,22 @@ function Proof({ token, draft }: { token: string; draft: IntakeDraft }) {
   }, [token, draft.id, draft.files]);
   const list = useMemo(() => draft.files.slice(0, 12), [draft.files]);
   return <div className="ik-proof">{list.map((f) => urls[f.id] ? <img key={f.id} src={urls[f.id]} alt={f.name} /> : <p key={f.id} className="ik-note">Loading {f.name}…</p>)}{draft.files.length > 12 && <p className="ik-note">+{draft.files.length - 12} more not shown.</p>}</div>;
+}
+
+function MemorySheet({ token, eventId, onClose }: { token: string; eventId: string; onClose: () => void }) {
+  const [memory, setMemory] = useState<IntakeMemory | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { const c = new AbortController(); api.intakeMemory(token, eventId, c.signal).then(({ data }) => setMemory(data)).catch((e) => { if (!c.signal.aborted) setError(explain(e)); }); return () => c.abort(); }, [token, eventId]);
+  const wrongSlot = memory?.rules.find((r) => r.kind === "wrong_slot_zero")?.active ?? false;
+  async function toggle() { try { await api.intakeRule(token, eventId, "wrong_slot_zero", !wrongSlot); setMemory((m) => m && { ...m, rules: [{ kind: "wrong_slot_zero", active: !wrongSlot }] }); } catch (e) { setError(explain(e)); } }
+  async function forget(id: string) { try { await api.intakeForget(token, eventId, id); setMemory((m) => m && { ...m, aliases: m.aliases.filter((a) => a.id !== id) }); } catch (e) { setError(explain(e)); } }
+  return <Sheet title="What I remember" onClose={onClose}>
+    {error && <p className="ik-banner is-error" role="alert">{error}</p>}
+    {!memory ? <p className="ik-note">Loading…</p> : <>
+      <label className="ik-check"><input type="checkbox" checked={wrongSlot} onChange={() => void toggle()} /> A squad playing out of its slot scores 0 points</label>
+      <h3>Names I know ({memory.aliases.length})</h3>
+      {memory.aliases.length === 0 ? <p className="ik-note">Nothing yet. Every answer you give becomes a remembered name.</p> :
+        <ul className="ik-memory">{memory.aliases.map((a) => <li key={a.id}><span><strong>{a.alias}</strong> → {a.player ?? "?"}</span><button type="button" onClick={() => void forget(a.id)} aria-label={`Forget ${a.alias}`}>Forget</button></li>)}</ul>}
+    </>}
+  </Sheet>;
 }

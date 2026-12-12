@@ -21,10 +21,10 @@ export type IntakeDraftBody = {
   squads: { slot: number; squad_id: string; name: string; clan: string | null }[]; squad_size?: number;
 };
 export type IntakeDraft = {
-  id: string; event_id: string; status: "reading" | "ready" | "failed" | "published" | "discarded"; version: number; error: string | null;
+  id: string; event_id: string; status: "reading" | "ready" | "failed" | "published" | "discarded" | "undone"; version: number; error: string | null;
   match: { id: string; date: string; game: number; map: string | null } | null;
   game: { source: string; certain: boolean; ranked: { match_id: string; date: string; game: number; score: number; reasons: string[] }[] } | null;
-  draft: IntakeDraftBody | null; warnings: string[]; drops: string[]; files: { id: string; name: string }[]; published_at: string | null; updated_at: string | null;
+  draft: IntakeDraftBody | null; can_undo?: boolean; rule_wrong_slot_zero?: boolean; warnings: string[]; drops: string[]; files: { id: string; name: string }[]; published_at: string | null; updated_at: string | null;
 };
 export type IntakeGameState = "empty" | "upcoming" | "saved" | "reading" | "failed" | "needs_you" | "ready";
 export type IntakeBoard = {
@@ -33,4 +33,6 @@ export type IntakeBoard = {
   unplaced: { id: string; status: string; teams: number | null }[];
 };
 export type IntakePublishResult = { saved_teams: number; held: { key: string; slot: number | null; placement: number | null; team_kills: number | null }[]; created_players: number; lock_version: number };
-export type IntakeOp = Record<string, unknown> & { op: "set_game" | "link" | "skip" | "create" | "row" | "kills" | "drop" | "restore" | "squad" | "rebase" };
+export type IntakeOp = Record<string, unknown> & { op: "set_game" | "link" | "skip" | "create" | "row" | "kills" | "drop" | "restore" | "squad" | "rebase" | "penalty" | "ruling" };
+export type IntakeImpact = { teams: number; rows: { squad_id: string; clan: string | null; slot: number | null; before_rank: number | null; after_rank: number; before_points: string; after_points: string }[] };
+export type IntakeMemory = { aliases: { id: string; alias: string; player: string | null; source: string | null; created_at: string | null }[]; rules: { kind: string; active: boolean }[] };

@@ -42,6 +42,8 @@ final class MatchResultResource extends JsonResource
                 'placement_points' => $result->placement_points,
                 'placement_multiplier' => $result->placement_multiplier,
                 'total_points' => $result->total_points,
+                'points_override' => $result->points_override,
+                'penalty_reason' => $result->penalty_reason,
                 'players' => $result->playerResults->map(static fn ($player): array => [
                     'player_id' => $player->player_id,
                     'ign' => $player->ign_snapshot,

@@ -8,14 +8,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['event_id', 'match_id', 'user_id', 'status', 'game', 'reading', 'decisions', 'draft', 'base_lock_version', 'version', 'error', 'published_at'])]
+#[Fillable(['event_id', 'match_id', 'user_id', 'status', 'game', 'reading', 'decisions', 'draft', 'base_lock_version', 'version', 'error', 'published_at', 'undo'])]
 class IntakeDraft extends Model
 {
     use HasUlids;
 
     protected function casts(): array
     {
-        return ['game' => 'array', 'reading' => 'array', 'decisions' => 'array', 'draft' => 'array', 'published_at' => 'datetime'];
+        return ['game' => 'array', 'reading' => 'array', 'decisions' => 'array', 'draft' => 'array', 'published_at' => 'datetime', 'undo' => 'array'];
     }
 
     public function files(): HasMany

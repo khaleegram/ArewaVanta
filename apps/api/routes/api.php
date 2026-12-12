@@ -104,6 +104,12 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/intake/drafts/{draft}', [IntakeController::class, 'update'])->middleware('throttle:120,1')->name('intake.update');
         Route::post('/intake/drafts/{draft}/publish', [IntakeController::class, 'publish'])->middleware('throttle:20,1')->name('intake.publish');
         Route::delete('/intake/drafts/{draft}', [IntakeController::class, 'destroy'])->name('intake.destroy');
+        Route::post('/intake/drafts/{draft}/undo', [IntakeController::class, 'undo'])->middleware('throttle:20,1')->name('intake.undo');
+        Route::get('/intake/drafts/{draft}/impact', [IntakeController::class, 'impact'])->middleware('throttle:60,1')->name('intake.impact');
+        Route::post('/intake/drafts/{draft}/command', [IntakeController::class, 'command'])->middleware('throttle:20,1')->name('intake.command');
+        Route::get('/events/{event}/intake/memory', [IntakeController::class, 'memory'])->name('intake.memory');
+        Route::delete('/events/{event}/intake/aliases/{alias}', [IntakeController::class, 'forget'])->name('intake.aliases.destroy');
+        Route::put('/events/{event}/intake/rulings', [IntakeController::class, 'rule'])->name('intake.rulings');
         Route::get('/intake/drafts/{draft}/files/{file}', [IntakeController::class, 'file'])->name('intake.file');
         Route::get('/events/{event}/assistant-threads', [OrganizerAssistantController::class, 'index'])->name('assistant.index');
         Route::post('/events/{event}/assistant-threads', [OrganizerAssistantController::class, 'store'])->middleware('throttle:12,1')->name('assistant.store');

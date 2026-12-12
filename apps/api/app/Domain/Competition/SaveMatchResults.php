@@ -83,6 +83,7 @@ final class SaveMatchResults
                         'status' => $previousResult->participation_status,
                         'placement' => $previousResult->placement,
                         'team_kills' => $previousResult->team_kills_override,
+                        'points_override' => $previousResult->points_override, 'penalty_reason' => $previousResult->penalty_reason,
                         'players' => $previousResult->playerResults->map(fn ($player): array => [
                             'player_id' => $player->player_id, 'kills' => $player->kills,
                         ])->all(),
@@ -93,6 +94,8 @@ final class SaveMatchResults
                 $placement = $present ? ($row['placement'] ?? null) : null;
                 $teamKills = $present ? ($row['team_kills'] ?? null) : null;
                 $players = $present ? ($row['players'] ?? []) : [];
+                $pointsOverride = $present ? (array_key_exists('points_override', $row ?? []) ? $row['points_override'] : $previousResult?->points_override) : null;
+                $penaltyReason = $pointsOverride === null ? null : (array_key_exists('penalty_reason', $row ?? []) ? $row['penalty_reason'] : $previousResult?->penalty_reason);
                 $previousPlayers = $previousResult?->playerResults->keyBy('player_id') ?? collect();
                 $resolved = [];
                 $individualKills = 0;
@@ -142,7 +145,8 @@ final class SaveMatchResults
                     'team_kills_override' => $teamKills,
                     'kills_confirmed' => ! $present || $teamKills !== null || $allKillsKnown,
                     'kill_points' => $score?->killPoints ?? '0', 'placement_points' => $score?->placementPoints,
-                    'placement_multiplier' => $score?->placementMultiplier, 'total_points' => $score?->totalPoints ?? '0',
+                    'placement_multiplier' => $score?->placementMultiplier, 'total_points' => $pointsOverride !== null ? (string) $pointsOverride : ($score?->totalPoints ?? '0'),
+                    'points_override' => $pointsOverride, 'penalty_reason' => $penaltyReason,
                 ]);
                 foreach ($resolved as $participant) {
                     $player = $participant['player'];

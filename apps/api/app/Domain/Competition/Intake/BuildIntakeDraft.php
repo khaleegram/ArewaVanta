@@ -18,7 +18,7 @@ final class BuildIntakeDraft
     /**
      * @param  list<array{slot: ?int, placement: ?int, team_kills: ?int, players: list<array{name: string, kills: ?int}>}>  $teams
      * @param  array{slots: array<int, array<string, mixed>>, squad_size: int}  $sheet
-     * @param  array{links?: array<string, string>, skips?: list<string>, creates?: list<string>, wrong_slot_scores_zero?: bool}  $options  links maps a name key to the player the organizer said it is; skips lists name keys the organizer wants left unattributed
+     * @param  array{links?: array<string, string>, skips?: list<string>, creates?: list<string>, wrong_slot_scores_zero?: bool, penalties?: array<string, bool>}  $options  links maps a name key to the player the organizer said it is; skips lists name keys the organizer wants left unattributed
      * @return array{rows: list<array<string, mixed>>, issues: list<array<string, mixed>>, questions: list<array<string, mixed>>, stats: array<string, int>}
      */
     public function build(array $teams, array $sheet, array $options = []): array
@@ -72,9 +72,10 @@ final class BuildIntakeDraft
                 $row['suggested_squad'] = $guess;
                 $row['status'] = 'out_of_slot';
                 $rowIssues[] = IntakeIssue::make(IntakeIssue::WARNING, 'out_of_slot', $label.' ('.$entry['name'].') was played by people who look like '.$guess['name'].' (slot '.$guess['slot'].').', ['slot' => $team['slot'], 'suggested' => $guess]);
-                if (($options['wrong_slot_scores_zero'] ?? false) === true) {
-                    $row['penalty'] = ['points' => 0, 'reason' => 'Played out of its slot'];
-                }
+            }
+            $penalise = ($options['penalties'] ?? [])[$row['key']] ?? ($row['status'] === 'out_of_slot' && ($options['wrong_slot_scores_zero'] ?? false) === true);
+            if ($penalise && $entry !== null) {
+                $row['penalty'] = ['points' => 0, 'reason' => 'Played out of its slot'];
             }
             foreach ($players as $player) {
                 if ($player['create']) {
