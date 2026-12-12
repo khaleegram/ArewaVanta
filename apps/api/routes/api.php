@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\Manage\EventQueriesController;
 use App\Http\Controllers\Api\V1\Manage\EventRecurrenceController;
 use App\Http\Controllers\Api\V1\Manage\EventScheduleController;
 use App\Http\Controllers\Api\V1\Manage\EventSquadSubmissionController;
+use App\Http\Controllers\Api\V1\Manage\IntakeController;
 use App\Http\Controllers\Api\V1\Manage\MatchLateEntryController;
 use App\Http\Controllers\Api\V1\Manage\MatchParticipantController;
 use App\Http\Controllers\Api\V1\Manage\MatchResultController;
@@ -97,6 +98,13 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.players.index');
 
     Route::middleware('auth:sanctum')->prefix('manage')->name('api.v1.manage.')->group(function (): void {
+        Route::get('/events/{event}/intake', [IntakeController::class, 'board'])->name('intake.board');
+        Route::post('/events/{event}/intake/drafts', [IntakeController::class, 'store'])->middleware('throttle:12,1')->name('intake.store');
+        Route::get('/intake/drafts/{draft}', [IntakeController::class, 'show'])->name('intake.show');
+        Route::patch('/intake/drafts/{draft}', [IntakeController::class, 'update'])->middleware('throttle:120,1')->name('intake.update');
+        Route::post('/intake/drafts/{draft}/publish', [IntakeController::class, 'publish'])->middleware('throttle:20,1')->name('intake.publish');
+        Route::delete('/intake/drafts/{draft}', [IntakeController::class, 'destroy'])->name('intake.destroy');
+        Route::get('/intake/drafts/{draft}/files/{file}', [IntakeController::class, 'file'])->name('intake.file');
         Route::get('/events/{event}/assistant-threads', [OrganizerAssistantController::class, 'index'])->name('assistant.index');
         Route::post('/events/{event}/assistant-threads', [OrganizerAssistantController::class, 'store'])->middleware('throttle:12,1')->name('assistant.store');
         Route::get('/assistant-threads/{thread}', [OrganizerAssistantController::class, 'show'])->name('assistant.show');

@@ -1,3 +1,4 @@
+import type { IntakeBoard, IntakeDraft, IntakeOp, IntakePublishResult } from "../intakeTypes";
 import type { AssistantThread, AssistantThreadSummary, AssistantMessageInput, AssistantProposalEdit } from "../assistantTypes";
 import type {
   ApiData,
@@ -734,6 +735,27 @@ export const api = {
       headers: { Authorization: `Bearer ${token}`, Accept: "image/*, text/csv" }, cache: "no-store", signal,
     });
     if (!response.ok) throw new ApiError(response.status, "Could not open the saved evidence. Refresh the chat and try again.");
+    return response.blob();
+  },
+  intakeBoard: (token: string, eventId: Id, signal?: AbortSignal) =>
+    request<ApiData<IntakeBoard>>(`/manage/events/${key(eventId)}/intake`, { token, signal }),
+  intakeUpload: (token: string, eventId: Id, files: File[], matchId?: string | null) => {
+    const form = new FormData();
+    if (matchId) form.append("match_id", matchId);
+    for (const file of files) form.append("images[]", file);
+    return upload<ApiData<IntakeDraft>>(`/manage/events/${key(eventId)}/intake/drafts`, token, form);
+  },
+  intakeDraft: (token: string, id: Id, signal?: AbortSignal) =>
+    request<ApiData<IntakeDraft>>(`/manage/intake/drafts/${key(id)}`, { token, signal }),
+  intakeEdit: (token: string, id: Id, version: number, ops: IntakeOp[]) =>
+    request<ApiData<IntakeDraft>>(`/manage/intake/drafts/${key(id)}`, { token, method: "PATCH", body: { version, ops } }),
+  intakePublish: (token: string, id: Id) =>
+    request<ApiData<{ draft: IntakeDraft; result: IntakePublishResult }>>(`/manage/intake/drafts/${key(id)}/publish`, { token, method: "POST" }),
+  intakeDiscard: (token: string, id: Id) =>
+    request<ApiData<IntakeDraft>>(`/manage/intake/drafts/${key(id)}`, { token, method: "DELETE" }),
+  intakeFile: async (token: string, draftId: Id, fileId: Id, signal?: AbortSignal): Promise<Blob> => {
+    const response = await fetch(`${base}/manage/intake/drafts/${key(draftId)}/files/${key(fileId)}`, { headers: { Authorization: `Bearer ${token}`, Accept: "image/*" }, cache: "no-store", signal });
+    if (!response.ok) throw new ApiError(response.status, "Could not open that screenshot.");
     return response.blob();
   },
 };

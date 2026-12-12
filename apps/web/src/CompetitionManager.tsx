@@ -151,7 +151,7 @@ export function Shell({
   children: React.ReactNode;
   session: Session | null;
   onLogout: () => void;
-  section?: "competitions" | "directory" | "organizers";
+  section?: "competitions" | "directory" | "organizers" | "assistant";
   overview?: boolean;
 }) {
   const organizer = !session || canAccessCompetitions(session.user);
@@ -196,7 +196,7 @@ export function Shell({
                 Competitions
               </a>
             )}
-            {organizer && <a href="/manage/assistant">Assistant</a>}
+            {organizer && <a href="/manage/assistant" aria-current={section === "assistant" ? "page" : undefined}>Assistant</a>}
             <a
               href="/manage/directory"
               aria-current={section === "directory" ? "page" : undefined}
@@ -650,7 +650,7 @@ function EventWorkspace({
       </section>
       <div className="studio-actions">
         <a className="studio-action-primary" href={resultsUrl}>Enter results <Icon name="arrow" /></a>
-        <a className="studio-action-secondary" href={`/manage/competitions/${encodeURIComponent(event.id)}/assistant`}>Ask assistant <Icon name="arrow" /></a>
+        <a className="studio-action-secondary" href={`/manage/assistant?event=${encodeURIComponent(event.id)}`}>Ask assistant <Icon name="arrow" /></a>
         <a className="studio-action-secondary" href={entriesUrl}>Manage slots <Icon name="trophy" /></a>
       </div>
       </div>

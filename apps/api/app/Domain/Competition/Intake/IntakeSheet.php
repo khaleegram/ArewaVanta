@@ -65,12 +65,12 @@ final class IntakeSheet
     /**
      * Every game played in the last days, in the shape GameInference ranks.
      *
-     * @return list<array{match_id: string, date: string, game: int, slots: list<int>, saved: array<int, int>}>
+     * @return list<array{match_id: string, event_id: string, date: string, game: int, slots: list<int>, saved: array<int, int>}>
      */
     public function recentGames(CarbonInterface $today, int $days = 21): array
     {
         $games = [];
-        $matches = CompetitionMatch::query()->whereHas('day', fn ($query) => $query->whereBetween('event_date', [$today->copy()->subDays($days)->toDateString(), $today->toDateString()]))
+        $matches = CompetitionMatch::query()->whereHas('day', fn ($query) => $query->whereDate('event_date', '>=', $today->copy()->subDays($days)->toDateString())->whereDate('event_date', '<=', $today->toDateString()))
             ->with(['day.event', 'currentResult.squadResults'])->get();
         foreach ($matches as $match) {
             $owners = $this->slotOwners($match);
@@ -80,7 +80,7 @@ final class IntakeSheet
                     $saved[$owners[$squadResult->squad_id]['slot']] = (int) $squadResult->placement;
                 }
             }
-            $games[] = ['match_id' => $match->id, 'date' => $match->day->event_date->toDateString(), 'game' => (int) $match->match_index,
+            $games[] = ['match_id' => $match->id, 'event_id' => $match->day->event_id, 'date' => $match->day->event_date->toDateString(), 'game' => (int) $match->match_index,
                 'slots' => array_values(array_map(fn (array $o): int => $o['slot'], $owners)), 'saved' => $saved];
         }
 

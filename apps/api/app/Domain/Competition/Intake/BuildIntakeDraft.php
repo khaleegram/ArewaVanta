@@ -18,12 +18,14 @@ final class BuildIntakeDraft
     /**
      * @param  list<array{slot: ?int, placement: ?int, team_kills: ?int, players: list<array{name: string, kills: ?int}>}>  $teams
      * @param  array{slots: array<int, array<string, mixed>>, squad_size: int}  $sheet
-     * @param  array{links?: array<string, string>, create_unknown?: bool, wrong_slot_scores_zero?: bool}  $options  links maps a name key to the player the organizer said it is
+     * @param  array{links?: array<string, string>, skips?: list<string>, creates?: list<string>, wrong_slot_scores_zero?: bool}  $options  links maps a name key to the player the organizer said it is; skips lists name keys the organizer wants left unattributed
      * @return array{rows: list<array<string, mixed>>, issues: list<array<string, mixed>>, questions: list<array<string, mixed>>, stats: array<string, int>}
      */
     public function build(array $teams, array $sheet, array $options = []): array
     {
         $links = $options['links'] ?? [];
+        $skips = $options['skips'] ?? [];
+        $creates = $options['creates'] ?? [];
         $slots = $sheet['slots'];
         $issues = $this->checks->check($teams);
 
@@ -33,7 +35,7 @@ final class BuildIntakeDraft
             $clan = $slots[$team['slot']]['clan_id'] ?? null;
             $lines = [];
             foreach ($team['players'] as $player) {
-                $lines[] = $this->resolveLine($player['name'], $player['kills'], $context, $clan, $links);
+                $lines[] = $this->resolveLine($player['name'], $player['kills'], $context, $clan, $links, $skips, $creates);
             }
             $resolved[$t] = $this->mergeSameTeam($lines, $team['slot'], $issues);
         }
@@ -56,7 +58,7 @@ final class BuildIntakeDraft
                 $rowIssues[] = IntakeIssue::make(IntakeIssue::INFO, 'lower_bound', $label.' shows '.count($players).' of '.$sheet['squad_size'].' players, so its team total is a lower bound.', ['slot' => $team['slot']]);
             }
             $row = [
-                'slot' => $team['slot'], 'squad_id' => $entry['squad_id'] ?? null, 'squad_name' => $entry['name'] ?? null, 'clan' => $entry['clan'] ?? null,
+                'key' => $team['slot'] !== null ? (string) $team['slot'] : 'p'.($team['placement'] ?? 0), 'slot' => $team['slot'], 'squad_id' => $entry['squad_id'] ?? null, 'squad_name' => $entry['name'] ?? null, 'clan' => $entry['clan'] ?? null,
                 'status' => $entry === null ? 'unassigned' : 'matched', 'placement' => $team['placement'], 'team_kills' => $total,
                 'unattributed_kills' => array_sum(array_map(fn (array $p): int => $p['player_id'] === null && ! $p['create'] ? ($p['kills'] ?? 0) : 0, $players)),
                 'players' => $players, 'suggested_squad' => null, 'penalty' => null, 'issues' => [],
@@ -98,14 +100,19 @@ final class BuildIntakeDraft
     /**
      * @param  list<string>  $context
      * @param  array<string, string>  $links
+     * @param  list<string>  $skips
+     * @param  list<string>  $creates
      * @return array<string, mixed>
      */
-    private function resolveLine(string $name, ?int $kills, array $context, ?string $clan, array $links): array
+    private function resolveLine(string $name, ?int $kills, array $context, ?string $clan, array $links, array $skips, array $creates = []): array
     {
-        $line = ['printed' => $name, 'kills' => $kills, 'player_id' => null, 'ign' => null, 'status' => 'unattributed', 'create' => false, 'guest' => false, 'confidence' => 0.0, 'reason' => '', 'candidates' => [], 'merged' => []];
+        $line = ['printed' => $name, 'kills' => $kills, 'player_id' => null, 'ign' => null, 'status' => 'unattributed', 'create' => false, 'guest' => false, 'clan_id' => $clan, 'confidence' => 0.0, 'reason' => '', 'candidates' => [], 'merged' => []];
         $key = PlayerNameSearch::key($name);
         if (strlen($key) < 2) {
             return [...$line, 'status' => 'unreadable', 'reason' => 'The name could not be read reliably.'];
+        }
+        if (in_array($key, $skips, true)) {
+            return [...$line, 'status' => 'skipped', 'reason' => 'Left unattributed on purpose.'];
         }
         if (isset($links[$key])) {
             return [...$line, 'player_id' => $links[$key], 'status' => 'linked', 'confidence' => 1.0, 'reason' => 'You said this name is that player.'];
@@ -116,7 +123,11 @@ final class BuildIntakeDraft
             return [...$line, 'player_id' => $found['player_id'], 'ign' => $found['ign'], 'status' => $found['status'], 'guest' => $clan !== null && $found['clan_id'] !== null && $found['clan_id'] !== $clan];
         }
         if ($found['status'] === PlayerIdentity::NEW) {
-            return [...$line, 'status' => 'new', 'create' => true, 'ign' => $name];
+            return [...$line, 'status' => 'new', 'create' => true, 'ign' => $name, 'clan_id' => $found['clan_id']];
+        }
+
+        if (in_array($key, $creates, true)) {
+            return [...$line, 'status' => 'new', 'create' => true, 'ign' => $name, 'clan_id' => $found['clan_id'] ?? $clan];
         }
 
         return [...$line, 'status' => 'ambiguous'];

@@ -46,6 +46,7 @@ import "./workspace-theme.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 const OrganizerAssistant = React.lazy(() => import("./OrganizerAssistant"));
+const IntakeWorkspace = React.lazy(() => import("./IntakeWorkspace"));
 
 function renderRoute() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -66,7 +67,7 @@ function renderRoute() {
   else if (monthlyMatch) page = <ClanMonthlyReport clanId={decodeURIComponent(monthlyMatch[1])} />;
   else if (path === "/manage/organizers") page = <OrganizerManager />;
   else if (managerResultsMatch) page = <ResultManager eventId={decodeURIComponent(managerResultsMatch[1])} />;
-  else if (path === "/manage/assistant" || path === "/assistant") page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><OrganizerAssistant eventId="" /></React.Suspense>;
+  else if (path === "/manage/assistant" || path === "/assistant") page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><IntakeWorkspace /></React.Suspense>;
   else if (managerAssistantMatch) page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><OrganizerAssistant eventId={decodeURIComponent(managerAssistantMatch[1])} /></React.Suspense>;
   else if (managerEntriesMatch) page = <CompetitionManager entriesEventId={decodeURIComponent(managerEntriesMatch[1])} />;
   else if (managerCompetitionMatch) page = <CompetitionManager workspaceEventId={decodeURIComponent(managerCompetitionMatch[1])} />;
