@@ -79,3 +79,29 @@
 .ik-reply { margin: -76px 0 84px; padding: 8px 12px; background: #eef6f0; border-radius: 12px; font-size: .9rem; }
 .ik-check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; font-size: .9rem; }
 .ik-memory { list-style: none; margin: 0; padding: 0; } .ik-memory li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e3e8e4; } .ik-memory button { border: 0; background: none; color: #a33; font: inherit; }
+
+/* Phone first: the assistant is used one-handed, mostly on a phone. */
+.ik-page input, .ik-page select, .ik-page textarea, .ik-sheet input, .ik-sheet select { font-size: 16px; }
+.ik-chat, .ik-game-chip { min-height: 44px; display: inline-flex; align-items: center; }
+.ik-game-chip { margin-top: 4px; min-height: 36px; }
+.ik-check { min-height: 44px; align-items: center; } .ik-check input { width: 22px; height: 22px; flex: 0 0 auto; }
+.ik-linkish { min-height: 36px; padding: 0 4px; } .ik-quiet { min-height: 44px; padding: 0 14px; }
+.ik-team-head { min-height: 56px; } .ik-choices button { min-height: 46px; flex: 1 1 calc(50% - 8px); }
+.ik-choices button.ik-quiet { flex-basis: 100%; }
+.ik-num { min-height: 46px; } .ik-impact summary, .ik-notes summary { min-height: 40px; display: flex; align-items: center; }
+.ik-sheet { max-height: 90dvh; overflow-y: auto; } .ik-sheet-head button { min-width: 44px; min-height: 44px; }
+.ik-memory button { min-height: 44px; padding: 0 8px; }
+.ik-command input { min-height: 48px; } .ik-command button { min-height: 48px; }
+.ik-savebar { box-shadow: 0 -6px 18px #0003; } .ik-savebar .ik-primary { min-height: 52px; }
+.ik-savebar > div { white-space: nowrap; font-size: .92rem; }
+.ik-players li { align-items: stretch; } .ik-player { min-height: 48px; }
+@media (max-width: 640px) {
+  /* The site header and tabs took a third of the screen: keep them to one slim row. */
+  body:has(.ik-page) .studio-shell .manage-header-inner { min-height: 48px; padding-block: 2px; flex-wrap: nowrap; }
+  body:has(.ik-page) .studio-shell .manage-header .brand > span { font-size: 18px; }
+  body:has(.ik-page) .studio-shell .manage-bar .manage-nav { display: flex; grid-template-columns: none; flex-wrap: nowrap; overflow-x: auto; gap: 18px; scrollbar-width: none; white-space: nowrap; }
+  body:has(.ik-page) .studio-shell .manage-nav a { min-height: 44px; flex: 0 0 auto; }
+  .ik-page { padding-top: 6px; }
+  body:has(.ik-page) .studio-shell .manage-bar .manage-wrap > span { display: none; }
+  .ik-choices button { font-size: .95rem; }
+}

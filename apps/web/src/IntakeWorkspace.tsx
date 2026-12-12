@@ -280,10 +280,10 @@ function DraftView({ token, eventId, draftId, board, onClose, onOpen }: { token:
       <ul className="ik-teams">{rows.map((row) => <TeamRow key={row.key} row={row} body={body} open={open === row.key} busy={busy} onToggle={() => setOpen(open === row.key ? null : row.key)} onOp={(op) => void edit([op])} onPlayer={(line) => setChooser({ line, row })} />)}</ul>
       {draft.drops.length > 0 && <p className="ik-note">Removed: {draft.drops.map((key) => <button type="button" className="ik-linkish" key={key} onClick={() => void edit([{ op: "restore", key }])}>slot {key} · restore</button>)}</p>}
       <form className="ik-command" onSubmit={(e) => void ask(e)}>
-        <input value={command} maxLength={500} disabled={busy} onChange={(e) => setCommand(e.target.value)} placeholder="Tell me a change, e.g. “slot 14 is Kano” or “remove slot 9”" aria-label="Tell the assistant a change" />
+        <input value={command} maxLength={500} disabled={busy} onChange={(e) => setCommand(e.target.value)} placeholder="Tell me a change…" aria-label="Tell the assistant a change" />
         <button type="submit" disabled={busy || !command.trim()}>Send</button></form>
       {reply && <p className="ik-reply" role="status">{reply}</p>}
-      <div className="ik-savebar"><div><strong>{savable.length}</strong> teams{held > 0 ? <small> · {held} held (no squad)</small> : null}</div>
+      <div className="ik-savebar"><div><strong>{savable.length}</strong> teams{held > 0 ? <small> · {held} held</small> : null}</div>
         <button type="button" className="ik-discard" disabled={busy} onClick={() => void discard()}>Discard</button>
         <button type="button" className="ik-primary" disabled={busy || savable.length === 0} onClick={() => void save()}>{busy ? "…" : `Save ${savable.length} teams`}</button></div>
     </>}
