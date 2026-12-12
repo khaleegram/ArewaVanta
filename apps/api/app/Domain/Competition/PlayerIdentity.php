@@ -67,7 +67,7 @@ final class PlayerIdentity
                     $kind = 'same name without the clan tag';
                 } else {
                     $similarity = PlayerNameSearch::similarity($this->fold($candidate), $name);
-                    if (strlen($candidateKey) >= 5 && str_contains($cleanKey, $candidateKey)) {
+                    if (strlen($candidateKey) >= 5 && strlen($candidateKey) / strlen($cleanKey) >= .7 && str_contains($cleanKey, $candidateKey)) {
                         $similarity = max($similarity, .92 + .12 * (strlen($candidateKey) / strlen($cleanKey)));
                     }
                     if ($similarity > $base) {
