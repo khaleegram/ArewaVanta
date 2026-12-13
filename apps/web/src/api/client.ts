@@ -1,3 +1,4 @@
+import type { ChatAnswerEvent, ChatCard, ChatSummary, ChatThread } from "../chatTypes";
 import type { IntakeBoard, IntakeDraft, IntakeImpact, IntakeMemory, IntakeOp, IntakePublishResult } from "../intakeTypes";
 import type { AssistantThread, AssistantThreadSummary, AssistantMessageInput, AssistantProposalEdit } from "../assistantTypes";
 import type {
@@ -765,6 +766,41 @@ export const api = {
     request<ApiData<{ deleted: boolean }>>(`/manage/events/${key(eventId)}/intake/aliases/${key(aliasId)}`, { token, method: "DELETE" }),
   intakeRule: (token: string, eventId: Id, kind: string, active: boolean) =>
     request<ApiData<{ kind: string; active: boolean }[]>>(`/manage/events/${key(eventId)}/intake/rulings`, { token, method: "PUT", body: { kind, active } }),
+  chats: (token: string, signal?: AbortSignal) =>
+    request<ApiData<ChatSummary[]>>("/manage/assistant/chats", { token, signal }),
+  chatCreate: (token: string, eventId?: string | null) =>
+    request<ApiData<ChatThread>>("/manage/assistant/chats", { token, method: "POST", body: { event_id: eventId ?? null } }),
+  chat: (token: string, id: Id, signal?: AbortSignal) =>
+    request<ApiData<ChatThread>>(`/manage/assistant/chats/${key(id)}`, { token, signal }),
+  chatDelete: (token: string, id: Id) =>
+    request<ApiData<{ deleted: boolean }>>(`/manage/assistant/chats/${key(id)}`, { token, method: "DELETE" }),
+  chatConfirm: (token: string, chatId: Id, actionId: string) =>
+    request<ApiData<ChatCard>>(`/manage/assistant/chats/${key(chatId)}/actions/${key(actionId)}/confirm`, { token, method: "POST" }),
+  chatSend: async (token: string, chatId: Id, text: string, eventId: string | null, onEvent: (event: ChatAnswerEvent) => void, signal?: AbortSignal): Promise<void> => {
+    const response = await fetch(`${base}/manage/assistant/chats/${key(chatId)}/messages`, {
+      method: "POST", signal, cache: "no-store",
+      headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream", "Content-Type": "application/json" },
+      body: JSON.stringify({ text, event_id: eventId }),
+    });
+    if (!response.ok || !response.body) {
+      const body = await response.json().catch(() => null) as { message?: string } | null;
+      throw new ApiError(response.status, body?.message ?? "The assistant could not answer. Try again.");
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let cut: number;
+      while ((cut = buffer.indexOf("\n\n")) >= 0) {
+        const line = buffer.slice(0, cut).trim();
+        buffer = buffer.slice(cut + 2);
+        if (line.startsWith("data:")) { try { onEvent(JSON.parse(line.slice(5)) as ChatAnswerEvent); } catch { /* ignore a broken frame */ } }
+      }
+    }
+  },
   intakeFile: async (token: string, draftId: Id, fileId: Id, signal?: AbortSignal): Promise<Blob> => {
     const response = await fetch(`${base}/manage/intake/drafts/${key(draftId)}/files/${key(fileId)}`, { headers: { Authorization: `Bearer ${token}`, Accept: "image/*" }, cache: "no-store", signal });
     if (!response.ok) throw new ApiError(response.status, "Could not open that screenshot.");

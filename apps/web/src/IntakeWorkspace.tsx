@@ -14,7 +14,7 @@ const explain = (error: unknown) => error instanceof ApiError
   : error instanceof Error ? error.message : "Could not complete that request. Please try again.";
 const ordinal = (n: number | null) => n === null ? "?" : n + (["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 10 < 4 ? n % 10 : 0]);
 const params = () => new URLSearchParams(location.search);
-const urlFor = (eventId: string, draftId: string | null) => `/manage/assistant?event=${encodeURIComponent(eventId)}${draftId ? `&draft=${encodeURIComponent(draftId)}` : ""}`;
+const urlFor = (eventId: string, draftId: string | null) => `/manage/assistant/results?event=${encodeURIComponent(eventId)}${draftId ? `&draft=${encodeURIComponent(draftId)}` : ""}`;
 const STATE: Record<IntakeGameState, { label: string; tone: string }> = {
   empty: { label: "Empty", tone: "muted" }, upcoming: { label: "Not played", tone: "muted" }, saved: { label: "Saved", tone: "ok" },
   reading: { label: "Reading…", tone: "busy" }, failed: { label: "Failed", tone: "bad" }, needs_you: { label: "Needs you", tone: "warn" }, ready: { label: "Ready", tone: "go" },
@@ -129,7 +129,7 @@ function Desk({ token }: { token: string }) {
   return <div className="ik-page">
     <header className="ik-top">
       <div><small>Result assistant</small><button type="button" className="ik-event" onClick={() => setPicker(true)}>{current?.title ?? board?.event.title} <span aria-hidden="true">▾</span></button></div>
-      <button type="button" className="ik-chat" onClick={() => setMemory(true)}>Memory</button>
+      <span className="ik-top-actions"><a className="ik-chat" href="/manage/assistant">Ask</a><button type="button" className="ik-chat" onClick={() => setMemory(true)}>Memory</button></span>
     </header>
     {error && <p className="ik-banner is-error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss">×</button></p>}
     {busy && <p className="ik-banner" role="status">{busy}</p>}

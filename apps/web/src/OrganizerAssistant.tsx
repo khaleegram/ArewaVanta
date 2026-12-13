@@ -430,7 +430,7 @@ function AssistantDesk({ token, eventId }: { token: string; eventId: string }) {
     {sheet === "context" && <Sheet title="Game for this review" onClose={() => setSheet(null)}>
       <label className="chat-field">Game<select value={validMatch ? matchId : ""} disabled={blocked} onChange={(e) => { setMatchId(e.target.value); updateUrl(threadId, e.target.value); }}><option value="">Compare this competition</option>{matches.map((match) => <option key={match.id} value={match.id}>{formatDate(match.date)} · G{match.match_index} · {match.map_label}</option>)}</select></label>
       <p className="assistant-context-note">Results go to {(event.days ?? []).map((day) => formatDate(day.date)).join(" / ")}. If you name another game in your message, I use that one.</p>
-      <div className="chat-sheet-actions"><a href="/manage/assistant?pick=1">Switch competition</a><a href={`${matchLink}${matchId ? `?match=${encodeURIComponent(matchId)}` : ""}`} target="_blank" rel="noreferrer">Open Match desk ↗</a><button type="button" className="assistant-primary" onClick={() => setSheet(null)}>Done</button></div>
+      <div className="chat-sheet-actions"><a href="/manage/assistant/results?pick=1">Switch competition</a><a href={`${matchLink}${matchId ? `?match=${encodeURIComponent(matchId)}` : ""}`} target="_blank" rel="noreferrer">Open Match desk ↗</a><button type="button" className="assistant-primary" onClick={() => setSheet(null)}>Done</button></div>
     </Sheet>}
     {sheet === "history" && <Sheet title="Reviews" onClose={() => setSheet(null)}>
       <button type="button" className="chat-history-item is-new" disabled={blocked} onClick={() => { chooseThread(""); setSheet(null); }}>＋ New review</button>

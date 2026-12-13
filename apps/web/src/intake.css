@@ -105,3 +105,4 @@
   body:has(.ik-page) .studio-shell .manage-bar .manage-wrap > span { display: none; }
   .ik-choices button { font-size: .95rem; }
 }
+.ik-top-actions { display: flex; gap: 6px; }
