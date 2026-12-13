@@ -16,6 +16,10 @@ final class Investigator
 {
     private const MAX_ROUNDS = 8;
 
+    private const MAX_LOOKUPS = 7;
+
+    private const WRAP_UP = 'Stop looking things up now. Answer the organizer from what you have already found: lead with the answer, give the evidence in short bullets, say what is still unknown, and propose a fix only if the evidence supports it. Do not call any tool.';
+
     public function __construct(private readonly InvestigatorTools $tools) {}
 
     /**
@@ -34,7 +38,18 @@ final class Investigator
         $steps = [];
         $calls = 0;
         for ($round = 0; $round < self::MAX_ROUNDS; $round++) {
-            $message = $this->complete($key, $messages, $round < self::MAX_ROUNDS - 1);
+            $last = $round >= self::MAX_ROUNDS - 1 || $calls >= self::MAX_LOOKUPS;
+            if ($last) {
+                $messages[] = ['role' => 'user', 'content' => self::WRAP_UP];
+            }
+            $message = $this->complete($key, $messages, ! $last);
+            if ($this->leakedToolCall($message)) {
+                $messages[] = ['role' => 'user', 'content' => self::WRAP_UP];
+                $message = $this->complete($key, $messages, false);
+                if ($this->leakedToolCall($message)) {
+                    return ['text' => 'I found the records shown above but could not finish the explanation. Ask me about one specific game or player and I will go through it.', 'cards' => $cards, 'steps' => $steps];
+                }
+            }
             $toolCalls = (array) ($message['tool_calls'] ?? []);
             if ($toolCalls === []) {
                 return ['text' => trim((string) ($message['content'] ?? '')) ?: 'I could not put an answer together. Try asking it another way.', 'cards' => $cards, 'steps' => $steps];
@@ -62,6 +77,12 @@ final class Investigator
         }
 
         return ['text' => 'I looked at '.$calls.' things but could not finish. Ask me about one player, team or game at a time.', 'cards' => $cards, 'steps' => $steps];
+    }
+
+    /** @param array<string, mixed> $message */
+    private function leakedToolCall(array $message): bool
+    {
+        return empty($message['tool_calls']) && str_contains((string) ($message['content'] ?? ''), 'DSML');
     }
 
     /** @return array<string, mixed> */
@@ -95,7 +116,7 @@ final class Investigator
 You are the results investigator for ArewaVanta, a Call of Duty Mobile scrim platform. The organizer talks to you on a phone. {$scope}
 
 How you work
-- You answer from the database through your tools, never from memory or guesses. Search first (find_players, find_squads), then open the report you need. Chain as many lookups as the question needs.
+- You answer from the database through your tools, never from memory or guesses. Search first (find_players, find_squads), then open the report you need. Chain the lookups the question needs, but be efficient: at most six, then answer. Do not open every game; open the few that explain the gap.
 - To explain a missing or low number, trace it: compare a player's games with his squad's games (squad_games_without_him), team kills versus credited players (kills_without_a_player), look-alike profiles (the same person recorded under two profiles), aliases, and who saved the game and when (history). Say what you found, where the evidence is, and the most likely cause.
 - Platform rules: a printed name can be a different spelling of a player; kills belong to a profile; team totals are kept even when player kills are unknown. Never invent kills, placements or identities. If the evidence is thin, say what is unknown.
 - You can propose a fix with propose_action (merge duplicate profiles, remember an alias). It is only a proposal until the organizer taps Confirm: never say it was done. Propose only when the evidence supports it, and say why in one sentence.
