@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Domain\Competition\ApplySeriesSlots;
-use App\Domain\Competition\ManageWeeklyScrims;
 use App\Domain\Competition\SaveMatchResults;
 use App\Enums\Role;
 use App\Enums\RoleScope;
@@ -101,33 +100,6 @@ final class CompetitionSlotsTest extends TestCase
         }
         $this->assertSame(7, $weeks[2]->squadEntries()->where('squad_id', $a->id)->first()->slot_number);
         $this->assertSame($b->id, $series->fresh()->default_slot_map[0]['squad_id']);
-    }
-
-    public function test_releasing_one_squad_keeps_other_slots_and_the_reservation_constant_in_new_weeks(): void
-    {
-        [$actor, $series, $weeks, $a, $b, $clan] = $this->fixture();
-        $body = $this->payload($weeks[1]);
-        $body['slots'][0]['squad_id'] = null;
-        $this->putJson('/api/v1/manage/events/'.$weeks[1]->id.'/slots', $body)->assertOk()->assertJsonPath('data.slots.0.squad_id', null)->assertJsonPath('data.slots.6.squad_id', $b->id)->assertJsonPath('data.slots.7.reserved_clan_id', $clan->id);
-        $this->assertDatabaseHas('event_squads', ['event_id' => $weeks[2]->id, 'squad_id' => $a->id, 'status' => 'inactive', 'slot_number' => null]);
-        $this->travelTo(now('Africa/Lagos')->setDate(2026, 11, 16)->startOfDay());
-        $this->assertSame(1, app(ManageWeeklyScrims::class)->generate($series->fresh()));
-        $next = $series->events()->whereDate('series_week_date', '2026-11-21')->firstOrFail();
-        $this->assertSame(1, $next->squadEntries()->where('status', 'active')->count());
-        $this->assertSame(7, $next->squadEntries()->where('squad_id', $b->id)->first()->slot_number);
-        $this->assertFalse($next->squadEntries()->where('squad_id', $a->id)->exists());
-    }
-
-    public function test_new_week_keeps_a_high_permanent_slot_when_the_source_week_had_a_smaller_lobby(): void
-    {
-        [$actor, $series, $weeks, $a] = $this->fixture();
-        $series->update(['default_slot_map' => [['slot' => 22, 'squad_id' => $a->id]]]);
-        $weeks[2]->update(['squad_capacity' => 10]);
-        $this->travelTo(now('Africa/Lagos')->setDate(2026, 11, 16)->startOfDay());
-        $this->assertSame(1, app(ManageWeeklyScrims::class)->generate($series->fresh()));
-        $next = $series->events()->whereDate('series_week_date', '2026-11-21')->firstOrFail();
-        $this->assertSame(22, $next->squad_capacity);
-        $this->assertSame(22, $next->squadEntries()->where('squad_id', $a->id)->first()->slot_number);
     }
 
     public function test_organizer_can_give_a_clan_an_additional_slot_without_changing_past_results(): void

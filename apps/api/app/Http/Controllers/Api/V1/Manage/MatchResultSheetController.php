@@ -24,6 +24,11 @@ final class MatchResultSheetController extends Controller
         abort_unless($permissions->canManage($request->user(), $event), 403);
 
         $eventSlots = $event->squadEntries()->where('status', 'active')->pluck('slot_number', 'squad_id');
+        foreach ($match->squadEntries as $entry) {
+            if ($entry->source_team_number !== null) {
+                $eventSlots[$entry->squad_id] = $entry->source_team_number;
+            }
+        }
         $clanPlayers = Player::query()->where('status', 'active')
             ->whereIn('clan_id', $match->squadEntries->map(fn ($entry) => $entry->squad->clan_id)->unique())
             ->orderBy('current_ign')->get(['id', 'clan_id', 'current_ign'])->groupBy('clan_id');

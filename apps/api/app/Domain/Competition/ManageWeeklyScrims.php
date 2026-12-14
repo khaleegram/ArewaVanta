@@ -167,7 +167,7 @@ final class ManageWeeklyScrims
                     $match->save();
                 }
             }
-            app(ApplySeriesSlots::class)->handle($series, $week);
+            // Slots are no longer permanent: each team registers for each day, so a new week starts empty.
             $seriesEventIds = $series->events()->pluck('id');
             DB::table('role_assignments')->where('role', Role::Organizer->value)
                 ->where('scope_type', RoleScope::Event->value)->whereIn('scope_id', $seriesEventIds)

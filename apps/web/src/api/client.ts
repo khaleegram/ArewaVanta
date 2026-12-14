@@ -1,3 +1,4 @@
+import type { RegistrationData } from "../registrationTypes";
 import type { ChatAnswerEvent, ChatCard, ChatSummary, ChatThread } from "../chatTypes";
 import type { IntakeBoard, IntakeDraft, IntakeImpact, IntakeMemory, IntakeOp, IntakePublishResult } from "../intakeTypes";
 import type { AssistantThread, AssistantThreadSummary, AssistantMessageInput, AssistantProposalEdit } from "../assistantTypes";
@@ -768,6 +769,12 @@ export const api = {
     request<ApiData<{ deleted: boolean }>>(`/manage/events/${key(eventId)}/intake/aliases/${key(aliasId)}`, { token, method: "DELETE" }),
   intakeRule: (token: string, eventId: Id, kind: string, active: boolean) =>
     request<ApiData<{ kind: string; active: boolean }[]>>(`/manage/events/${key(eventId)}/intake/rulings`, { token, method: "PUT", body: { kind, active } }),
+  registration: (token: string, signal?: AbortSignal) =>
+    request<ApiData<RegistrationData>>("/manage/registration", { token, signal }),
+  registrationSave: (token: string, dayId: string, body: { squad_id: string; slot_number: number; player_ids: string[] }) =>
+    request<ApiData<{ id: string; slot: number }>>(`/manage/registration/days/${key(dayId)}`, { token, method: "POST", body }),
+  registrationCancel: (token: string, dayId: string, squadId: string) =>
+    request<ApiData<{ cancelled: boolean }>>(`/manage/registration/days/${key(dayId)}/squads/${key(squadId)}`, { token, method: "DELETE" }),
   chats: (token: string, signal?: AbortSignal) =>
     request<ApiData<ChatSummary[]>>("/manage/assistant/chats", { token, signal }),
   chatCreate: (token: string, eventId?: string | null) =>

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Manage\CompetitionOrganizerInvitationController;
 use App\Http\Controllers\Api\V1\Manage\CompetitionSlotsController;
 use App\Http\Controllers\Api\V1\Manage\CompetitionSquadsController;
 use App\Http\Controllers\Api\V1\Manage\CompetitionTemplateController;
+use App\Http\Controllers\Api\V1\Manage\DayRegistrationController;
 use App\Http\Controllers\Api\V1\Manage\DirectoryController;
 use App\Http\Controllers\Api\V1\Manage\EventExportController;
 use App\Http\Controllers\Api\V1\Manage\EventQueriesController;
@@ -111,6 +112,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/events/{event}/intake/memory', [IntakeController::class, 'memory'])->name('intake.memory');
         Route::delete('/events/{event}/intake/aliases/{alias}', [IntakeController::class, 'forget'])->name('intake.aliases.destroy');
         Route::put('/events/{event}/intake/rulings', [IntakeController::class, 'rule'])->name('intake.rulings');
+        Route::get('/registration', [DayRegistrationController::class, 'index'])->name('registration.index');
+        Route::post('/registration/days/{day}', [DayRegistrationController::class, 'store'])->middleware('throttle:60,1')->name('registration.store');
+        Route::delete('/registration/days/{day}/squads/{squad}', [DayRegistrationController::class, 'destroy'])->name('registration.destroy');
+        Route::put('/registration/days/{day}/closing', [DayRegistrationController::class, 'closing'])->name('registration.closing');
         Route::get('/assistant/chats', [InvestigatorController::class, 'index'])->name('assistant.chats');
         Route::post('/assistant/chats', [InvestigatorController::class, 'store'])->name('assistant.chats.store');
         Route::get('/assistant/chats/{chat}', [InvestigatorController::class, 'show'])->name('assistant.chats.show');

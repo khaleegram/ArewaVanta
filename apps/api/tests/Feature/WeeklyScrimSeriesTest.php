@@ -72,7 +72,7 @@ final class WeeklyScrimSeriesTest extends TestCase
         $this->assertDatabaseCount('events', 2);
     }
 
-    public function test_weekly_scrims_carry_constant_slots_and_schedule_without_copying_results(): void
+    public function test_weekly_scrims_carry_the_schedule_but_start_every_week_with_empty_slots(): void
     {
         [$actor, $event] = $this->scrim();
         $this->travelTo(now()->setDate(2026, 11, 2)->setTime(10, 0));
@@ -86,8 +86,7 @@ final class WeeklyScrimSeriesTest extends TestCase
         $this->assertSame('2026-11-08', $next->days->last()->event_date->toDateString());
         $this->assertSame('Blackout', $next->days->first()->matches->first()->map_label);
         $this->assertSame($event->days->first()->matches->first()->rules_snapshot, $next->days->first()->matches->first()->rules_snapshot);
-        $this->assertSame(1, $next->squadEntries()->count());
-        $this->assertSame(18, $next->squadEntries()->first()->slot_number);
+        $this->assertSame(0, $next->squadEntries()->count());
         $this->assertSame(0, $next->submissions()->count());
         $this->assertNull($next->days->first()->matches->first()->current_published_revision_id);
         $this->assertSame(18, $event->squadEntries()->first()->slot_number);

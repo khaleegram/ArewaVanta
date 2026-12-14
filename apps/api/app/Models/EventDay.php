@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['event_id', 'event_date', 'label', 'sort_order'])]
+#[Fillable(['event_id', 'event_date', 'label', 'sort_order', 'registration_closes_at'])]
 class EventDay extends Model
 {
     use HasUlids, SoftDeletes;
@@ -19,6 +19,7 @@ class EventDay extends Model
         return [
             'event_date' => 'date',
             'sort_order' => 'integer',
+            'registration_closes_at' => 'datetime',
         ];
     }
 
