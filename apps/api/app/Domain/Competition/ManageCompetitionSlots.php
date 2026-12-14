@@ -2,6 +2,7 @@
 
 namespace App\Domain\Competition;
 
+use App\Domain\Directory\TeamOwnership;
 use App\Models\AuditLog;
 use App\Models\Clan;
 use App\Models\CompetitionEvent;
@@ -100,7 +101,7 @@ final class ManageCompetitionSlots
                     $number = ((int) $clan->squads()->max('squad_number')) + 1;
                     $id = (string) Str::ulid();
                     $entry = new Squad(['clan_id' => $clan->id, 'name' => 'Squad '.$number, 'squad_number' => $number,
-                        'slug' => 'squad-'.$number.'-'.strtolower($id), 'status' => 'active', 'captain_user_id' => $actor->id]);
+                        'slug' => 'squad-'.$number.'-'.strtolower($id), 'status' => 'active', 'captain_user_id' => app(TeamOwnership::class)->ownerIdForNewTeam($actor, $clan->id)]);
                     $entry->id = $id;
                     $entry->save();
                     $slot['squad_id'] = $id;
@@ -109,7 +110,7 @@ final class ManageCompetitionSlots
             unset($slot);
             $assigned = collect($slots)->pluck('squad_id')->filter();
             if ($assigned->duplicates()->isNotEmpty()) {
-                    throw ValidationException::withMessages(['slots' => 'A clan can have one permanent slot. Move or swap its current slot.']);
+                throw ValidationException::withMessages(['slots' => 'A clan can have one permanent slot. Move or swap its current slot.']);
             }
             foreach ($slots as $slot) {
                 if (filled($slot['squad_id'] ?? null) && filled($slot['reserved_clan_id'] ?? null)) {

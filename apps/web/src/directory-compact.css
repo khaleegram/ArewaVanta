@@ -186,3 +186,9 @@
   .directory-compact .directory-weekly-cadence { max-width: 125px; }
 }
 @media (prefers-reduced-motion: reduce) { .directory-clan-toggle > .icon { transition: none; } }
+.directory-teams { display: grid; gap: 8px; margin: 12px 0; }
+.directory-teams ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.directory-teams li, .directory-team-add { display: flex; gap: 8px; align-items: center; }
+.directory-teams input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #c8d4c1; border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+.directory-teams button { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #14301f; background: #fff; font: inherit; font-weight: 700; white-space: nowrap; }
+.directory-teams button:disabled { opacity: .45; }

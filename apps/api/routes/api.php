@@ -147,6 +147,7 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/clans/{clan}', [DirectoryController::class, 'updateClan'])->name('clans.update');
         Route::post('/clans/{clan}/squads', [OrganizationController::class, 'createSquad'])->name('squads.store');
         Route::patch('/squads/{squad}', [DirectoryController::class, 'updateSquad'])->name('squads.update');
+        Route::put('/squads/{squad}/owner', [DirectoryController::class, 'assignOwner'])->name('squads.owner');
         Route::post('/players', [DirectoryController::class, 'storePlayer'])->name('players.store');
         Route::get('/players/{player}', [DirectoryController::class, 'showPlayer'])->name('players.show');
         Route::patch('/players/{player}', [DirectoryController::class, 'updatePlayer'])->name('players.update');

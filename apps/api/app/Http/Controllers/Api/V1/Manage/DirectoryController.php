@@ -7,11 +7,13 @@ use App\Domain\Competition\ClanTagRegistry;
 use App\Domain\Competition\OrganizationPermissions;
 use App\Domain\Competition\PlayerNameSearch;
 use App\Domain\Directory\MergePlayerProfiles;
+use App\Domain\Directory\TeamOwnership;
 use App\Domain\Notifications\AdminActivity;
 use App\Http\Controllers\Controller;
 use App\Models\Clan;
 use App\Models\Player;
 use App\Models\Squad;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,17 +65,33 @@ final class DirectoryController extends Controller
             $request->merge(['tag' => $tag === '' ? null : $tag]);
         }
         $data = $request->validate([
-            'name' => ['prohibited'],
+            'name' => ['sometimes', 'string', 'min:2', 'max:60'],
             'squad_number' => ['prohibited'],
             'tag' => ['nullable', 'string', 'max:16'],
         ]);
+        $before = $squad->name;
+        if (isset($data['name'])) {
+            $data['name'] = trim((string) preg_replace('/\s+/u', ' ', $data['name']));
+            app(TeamOwnership::class)->assertNameIsFree($data['name'], $squad->id);
+        }
         $squad->fill($data)->save();
-        app(AdminActivity::class)->record($request->user(), $request->user()->name.' updated '.$squad->name.'.');
+        app(AdminActivity::class)->record($request->user(), $request->user()->name.($before !== $squad->name ? ' renamed '.$before.' to '.$squad->name.'.' : ' updated '.$squad->name.'.'));
 
         return response()->json(['data' => [
             'id' => $squad->id, 'clan_id' => $squad->clan_id, 'name' => $squad->name,
             'squad_number' => $squad->squad_number, 'slug' => $squad->slug, 'tag' => $squad->tag,
         ]]);
+    }
+
+    /** Admin-only: set or clear the captain who owns a team. Admins themselves are never recorded as owners. */
+    public function assignOwner(Request $request, Squad $squad, OrganizationPermissions $permissions, TeamOwnership $ownership): JsonResponse
+    {
+        abort_unless($permissions->canManageAll($request->user()), 403);
+        $data = $request->validate(['user_id' => ['present', 'nullable', 'integer', 'exists:users,id']]);
+        $ownership->assign($squad->load('clan'), $data['user_id'] === null ? null : User::query()->findOrFail($data['user_id']));
+        app(AdminActivity::class)->record($request->user(), $request->user()->name.' set the owner of '.$squad->name.'.');
+
+        return response()->json(['data' => ['id' => $squad->id, 'owner_user_id' => $squad->captain_user_id]]);
     }
 
     public function duplicatePlayers(Request $request, OrganizationPermissions $permissions): JsonResponse

@@ -340,7 +340,9 @@ export const api = {
       token,
       body,
     }),
-  createSquad: (token: string, clanId: string, body: { tag?: string | null }) =>
+  renameSquad: (token: string, squadId: string, name: string) =>
+    request<ApiData<ManageSquad>>(`/manage/squads/${key(squadId)}`, { method: "PATCH", token, body: { name } }),
+  createSquad: (token: string, clanId: string, body: { name?: string; tag?: string | null }) =>
     request<ApiData<ManageSquad>>(`/manage/clans/${key(clanId)}/squads`, {
       method: "POST",
       token,

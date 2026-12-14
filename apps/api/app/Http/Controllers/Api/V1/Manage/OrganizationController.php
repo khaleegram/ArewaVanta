@@ -6,6 +6,7 @@ use App\Domain\Competition\AssignPlayerSquad;
 use App\Domain\Competition\ClanTag;
 use App\Domain\Competition\ClanTagRegistry;
 use App\Domain\Competition\OrganizationPermissions;
+use App\Domain\Directory\TeamOwnership;
 use App\Domain\Notifications\AdminActivity;
 use App\Enums\Role;
 use App\Enums\RoleScope;
@@ -105,14 +106,19 @@ final class OrganizationController extends Controller
     {
         abort_unless($permissions->canManageClan($request->user(), $clan), 403);
         $data = $request->validate([
-            'name' => ['prohibited'],
+            'name' => ['sometimes', 'nullable', 'string', 'min:2', 'max:60'],
             'squad_number' => ['prohibited'],
             'tag' => ['sometimes', 'nullable', 'string', 'max:16'],
         ]);
-        $squad = DB::transaction(function () use ($request, $clan, $data): Squad {
+        $ownership = app(TeamOwnership::class);
+        $custom = isset($data['name']) ? trim($data['name']) : '';
+        if ($custom !== '') {
+            $ownership->assertNameIsFree($custom);
+        }
+        $squad = DB::transaction(function () use ($request, $clan, $data, $custom, $ownership): Squad {
             $clan = Clan::query()->lockForUpdate()->findOrFail($clan->id);
             $number = ((int) $clan->squads()->max('squad_number')) + 1;
-            $name = 'Squad '.$number;
+            $name = $custom !== '' ? $custom : 'Squad '.$number;
             $id = (string) Str::ulid();
             $squad = new Squad([
                 'clan_id' => $clan->id,
@@ -121,7 +127,7 @@ final class OrganizationController extends Controller
                 'slug' => $this->slug($name, $id),
                 'tag' => isset($data['tag']) ? Str::upper(trim($data['tag'])) : null,
                 'status' => 'active',
-                'captain_user_id' => $request->user()->id,
+                'captain_user_id' => $ownership->ownerIdForNewTeam($request->user(), $clan->id),
             ]);
             $squad->id = $id;
             $squad->save();

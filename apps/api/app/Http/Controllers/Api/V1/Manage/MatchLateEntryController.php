@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Manage;
 
 use App\Domain\Competition\ResultPermissions;
+use App\Domain\Directory\TeamOwnership;
 use App\Http\Controllers\Controller;
 use App\Models\Clan;
 use App\Models\CompetitionEvent;
@@ -39,7 +40,7 @@ final class MatchLateEntryController extends Controller
                 $squad = new Squad([
                     'clan_id' => $clan->id, 'name' => 'Squad '.$number, 'squad_number' => $number,
                     'slug' => 'squad-'.$number.'-'.strtolower($id), 'status' => 'active',
-                    'captain_user_id' => $request->user()->id,
+                    'captain_user_id' => app(TeamOwnership::class)->ownerIdForNewTeam($request->user(), $clan->id),
                 ]);
                 $squad->id = $id;
                 $squad->save();

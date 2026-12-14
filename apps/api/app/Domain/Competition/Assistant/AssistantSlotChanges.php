@@ -3,6 +3,7 @@
 namespace App\Domain\Competition\Assistant;
 
 use App\Domain\Competition\ResultPermissions;
+use App\Domain\Directory\TeamOwnership;
 use App\Models\AuditLog;
 use App\Models\Clan;
 use App\Models\CompetitionEvent;
@@ -123,7 +124,7 @@ final class AssistantSlotChanges
             if ($change['create_identity']) {
                 Clan::query()->lockForUpdate()->findOrFail($entry['clan_id']);
                 $identity = new Squad(['clan_id' => $entry['clan_id'], 'name' => $entry['name'], 'squad_number' => $change['squad_number'],
-                    'slug' => 'slot-'.strtolower($entry['squad_id']), 'status' => 'active', 'captain_user_id' => $actor->id]);
+                    'slug' => 'slot-'.strtolower($entry['squad_id']), 'status' => 'active', 'captain_user_id' => app(TeamOwnership::class)->ownerIdForNewTeam($actor, $entry['clan_id'])]);
                 $identity->id = $entry['squad_id'];
                 $identity->save();
             }

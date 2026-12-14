@@ -115,14 +115,39 @@ function ClanSlots({ token, clan }: { token: string; clan: ManageClan }) {
   }, [token, clan.id]);
   return <div className="manage-notice" role="status">{load.status === "loading" ? "Loading your slots…" : load.status === "error" ? `Couldn’t load slots: ${load.message}` : load.data.length ? `Your assigned slots: ${load.data.join(", ")}` : "No assigned slots found for the current scrims."}</div>;
 }
-function ClanCard({ clan, token, initiallyOpen, canEditCaptains, canSubmit, busy, onEdit, onCaptains }: {
+function ClanTeams({ token, clan, canEdit, onChanged }: { token: string; clan: ManageClan; canEdit: boolean; onChanged: () => void }) {
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [fresh, setFresh] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  async function run(label: string, work: () => Promise<unknown>) {
+    setBusy(label); setError("");
+    try { await work(); onChanged(); } catch (err) { setError(message(err)); } finally { setBusy(""); }
+  }
+  return <section className="directory-teams" aria-label={`Teams of ${clan.name}`}>
+    <strong className="directory-section-label">Teams</strong>
+    {error && <div role="alert" className="manage-error">{error}</div>}
+    <ul>{clan.squads.map((team) => {
+      const value = names[team.id] ?? team.name;
+      return <li key={team.id}>
+        {canEdit ? <><input aria-label={`Name of ${team.name}`} maxLength={60} value={value} onChange={(e) => setNames({ ...names, [team.id]: e.target.value })} />
+          <button type="button" disabled={busy !== "" || value.trim() === team.name || value.trim().length < 2} onClick={() => run(team.id, () => api.renameSquad(token, team.id, value.trim()))}>{busy === team.id ? "Saving…" : "Rename"}</button></>
+          : <span>{team.name}</span>}
+      </li>;
+    })}</ul>
+    {canEdit && <form className="directory-team-add" onSubmit={(e) => { e.preventDefault(); void run("new", async () => { await api.createSquad(token, clan.id, { name: fresh.trim() }); setFresh(""); }); }}>
+      <input aria-label="New team name" placeholder="Name a new team" maxLength={60} value={fresh} onChange={(e) => setFresh(e.target.value)} />
+      <button type="submit" disabled={busy !== "" || fresh.trim().length < 2}>{busy === "new" ? "Adding…" : "Add team"}</button></form>}
+  </section>;
+}
+function ClanCard({ clan, token, initiallyOpen, canEditCaptains, canSubmit, busy, onEdit, onCaptains, onChanged }: {
   clan: ManageClan; token: string; initiallyOpen: boolean; canEditCaptains: boolean; canSubmit: boolean; busy: boolean;
-  onEdit: () => void; onCaptains: () => void; onAddSquad: () => void; onRoster: (squad: Squad) => void;
+  onEdit: () => void; onCaptains: () => void; onChanged: () => void; onAddSquad: () => void; onRoster: (squad: Squad) => void;
 }) {
   const [expanded, setExpanded] = useState(initiallyOpen);
   const bodyId = `clan-${clan.id}-body`;
   return <article className="directory-compact-clan"><div className="directory-compact-head"><button type="button" className="directory-clan-toggle" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setExpanded(!expanded)}><span className="directory-clan-avatar" aria-hidden="true">{Array.from(clan.tag || clan.name).slice(0, 3).join("")}</span><span className="directory-clan-label"><strong>{clan.name}</strong><span>{clan.tag}</span></span><Icon name="chevron" className={expanded ? "is-expanded" : ""} /></button></div>
-    {expanded && <div id={bodyId} className="directory-clan-body"><div className="directory-clan-toolbar"><strong className="directory-section-label">Clan players</strong><div className="directory-clan-tools"><a className="directory-monthly-report" href={`/manage/clans/${encodeURIComponent(clan.id)}/reports`}>Monthly report <Icon name="arrow" /></a>{canEditCaptains && <button type="button" onClick={onCaptains}>Team captains</button>}<button type="button" disabled={busy} onClick={onEdit}>Edit clan</button></div></div>{canSubmit && <ClanSlots token={token} clan={clan} />}<ClanPlayerPool token={token} clan={clan} /></div>}
+    {expanded && <div id={bodyId} className="directory-clan-body"><div className="directory-clan-toolbar"><strong className="directory-section-label">Clan players</strong><div className="directory-clan-tools"><a className="directory-monthly-report" href={`/manage/clans/${encodeURIComponent(clan.id)}/reports`}>Monthly report <Icon name="arrow" /></a>{canEditCaptains && <button type="button" onClick={onCaptains}>Team captains</button>}<button type="button" disabled={busy} onClick={onEdit}>Edit clan</button></div></div>{canSubmit && <ClanSlots token={token} clan={clan} />}<ClanTeams token={token} clan={clan} canEdit={canEditCaptains || canSubmit} onChanged={onChanged} /><ClanPlayerPool token={token} clan={clan} /></div>}
   </article>;
 }
 function nextSquadName(clan: ManageClan): string {
@@ -540,6 +565,7 @@ export default function DirectoryManager() {
                         busy={busy}
                         onEdit={() => { setFocusedClanId(clan.id); openClan(clan); }}
                         onCaptains={() => { setFocusedClanId(clan.id); setView({ kind: "captains", clan }); }}
+                        onChanged={() => setRefresh((x) => x + 1)}
                         onAddSquad={() => { setFocusedClanId(clan.id); setView({ kind: "squad", clan }); }}
                         onRoster={(squad) => { setFocusedClanId(clan.id); setView({ kind: "roster", clan, squad }); }}
                       />
