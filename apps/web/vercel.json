@@ -61,6 +61,18 @@
       "destination": "/index.html"
     },
     {
+      "source": "/register",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/assistant",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/assistant/results",
+      "destination": "/index.html"
+    },
+    {
       "source": "/teams",
       "destination": "/index.html"
     },
