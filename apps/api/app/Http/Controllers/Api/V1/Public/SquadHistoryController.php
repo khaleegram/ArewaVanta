@@ -6,6 +6,7 @@ use App\Domain\Competition\BuildEventStandings;
 use App\Http\Controllers\Controller;
 use App\Models\CompetitionEvent;
 use App\Models\Squad;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 
 final class SquadHistoryController extends Controller
@@ -23,10 +24,10 @@ final class SquadHistoryController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $result = $standings->forEvents($events);
-        $rowsBySquad = collect($result['standings'])->keyBy(fn (array $row): string => (string) $row['squad']['id']);
-        $history = $events->map(function (CompetitionEvent $event) use ($result, $rowsBySquad, $squad): ?array {
-            $row = $rowsBySquad->get((string) $squad->id);
+        $history = $events->map(function (CompetitionEvent $event) use ($standings, $squad): ?array {
+            // Each week is ranked on its own, not against every week combined.
+            $result = $standings->forEvents(new Collection([$event]));
+            $row = collect($result['standings'])->first(fn (array $row): bool => (string) $row['squad']['id'] === (string) $squad->id);
             if ($row === null || $row['matches_played'] === 0) {
                 return null;
             }

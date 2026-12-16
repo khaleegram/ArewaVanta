@@ -39,6 +39,7 @@ import "./competition-listing.css";
 import "./public-match.css";
 import "./rankings-page.css";
 import "./public-people-pages.css";
+import "./inner-evolved.css";
 import { applyPageSeo } from "./seo";
 import "./workspace-theme.css";
 

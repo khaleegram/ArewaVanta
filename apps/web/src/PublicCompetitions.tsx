@@ -222,7 +222,7 @@ function StandingTable({ data }: { data: EventStandings }) {
           <thead>
             <tr>
               <th>Rank</th>
-              <th>Clan slot</th>
+              <th>Team slot</th>
               <th className="public-col-games">Games</th>
               <th>Kills</th>
               <th className="public-col-wins">Wins</th>
@@ -325,7 +325,7 @@ export function CompetitionDetail({ slug }: { slug: string }) {
                 </div>
               </div>
               <div className="public-detail-facts">
-                <div><strong>{data.squads.length}{data.squad_capacity ? <span> / {data.squad_capacity}</span> : null}</strong><small>Clan slots</small></div>
+                <div><strong>{data.squads.length}{data.squad_capacity ? <span> / {data.squad_capacity}</span> : null}</strong><small>Teams</small></div>
                 <div><strong>{data.match_count}</strong><small>Games scheduled</small></div>
                 <div><strong className="public-detail-scoring">{scoringLabel(data.default_scoring.preset_name)}</strong><small>Scoring preset</small></div>
               </div>
@@ -338,7 +338,7 @@ export function CompetitionDetail({ slug }: { slug: string }) {
               [
                 ["schedule", "Games"],
                 ["standings", "Standings"],
-                ["squads", `Clan slots (${data.squads.length})`],
+                ["squads", `Teams (${data.squads.length})`],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -455,7 +455,7 @@ export function CompetitionDetail({ slug }: { slug: string }) {
                 <div>
                   <p className="public-kicker">THE FIELD</p>
                   <h2>
-                    Clan slots<span>.</span>
+                    Teams<span>.</span>
                   </h2>
                 </div>
               </div>
@@ -480,7 +480,7 @@ export function CompetitionDetail({ slug }: { slug: string }) {
                 </div>
               ) : (
                 <div className="public-notice">
-                  Clans appear here after the organizer assigns competition slots.
+                  Teams appear here once they register for a day.
                 </div>
               )}
             </section>
@@ -585,7 +585,7 @@ export function MatchPage({
               <div className="public-match-section-head">
                 <div>
                   <p className="public-kicker">{match.has_results ? "FINAL SCORES" : "MATCH"}</p>
-                  <h2>Clan slot results<span>.</span></h2>
+                  <h2>Team slot results<span>.</span></h2>
                 </div>
                 <a href={eventUrl(slug)}>All games <Icon name="arrow" /></a>
               </div>

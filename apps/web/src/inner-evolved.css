@@ -1,0 +1,72 @@
+/* Competition, team and player pages in the landing look (design C). Loaded after the older public styles. */
+.public-page { --detail-line: #e7e1d3; background: #f4f0e6; color: #13221a; }
+.public-wrap { max-width: 1080px; }
+.public-back { display: inline-flex; align-items: center; min-height: 44px; color: #1d5c3f; font: 800 13px Manrope, sans-serif; }
+.public-kicker { font: 800 11px Manrope, sans-serif; letter-spacing: .12em; color: #e0452f; }
+
+/* Hero cards: green, soldier art on the right, white type */
+.public-detail-overview, .public-squad-hero, .public-player-hero { position: relative; overflow: hidden; border: 0; border-radius: 26px; color: #fff; background: #1d5c3f url("/images/northern-force.webp") 78% 30% / cover; box-shadow: 0 18px 40px -18px rgba(29, 92, 63, .6); }
+.public-detail-overview::before, .public-squad-hero::before, .public-player-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #1d5c3f 14%, rgba(29, 92, 63, .84) 58%, rgba(29, 92, 63, .4)); pointer-events: none; }
+.public-detail-overview > *, .public-squad-hero > *, .public-player-hero > * { position: relative; }
+.public-detail-overview .public-kicker, .public-squad-hero .public-kicker, .public-player-hero .public-kicker { color: #b9e3cb; }
+.public-page .public-detail-overview h1, .public-page .public-squad-hero h1, .public-page .public-player-hero h1 { color: #fff; font: 800 clamp(32px, 7vw, 52px)/1.04 Manrope, sans-serif; letter-spacing: -.045em; }
+.public-detail-overview h1 span, .public-squad-hero h1 span, .public-player-hero h1 span, .public-detail-overview .public-kicker span { color: #ffb4a6; }
+.public-detail-description, .public-squad-hero > p, .public-detail-meta, .public-player-uid { color: #d6efe1; font: 500 13.5px/1.5 Manrope, sans-serif; }
+.public-player-uid strong { color: #fff; }
+.public-detail-emblem, .public-player-crest { background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); color: #fff; border-radius: 18px; }
+.public-detail-week-off { background: #ffb4a6; color: #13221a; border-radius: 999px; padding: 3px 10px; font-weight: 800; }
+.public-squad-hero { padding: 26px 22px; }
+.public-player-hero { padding: 24px 22px; }
+.public-player-affiliations { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2); border-radius: 16px; color: #fff; }
+.public-player-affiliations small { color: #b9e3cb; font: 800 10px Manrope, sans-serif; letter-spacing: .12em; }
+.public-player-affiliations a { color: #fff; min-height: 44px; }
+
+/* Stat strips: tiles instead of a table row */
+.public-detail-facts { background: rgba(0, 0, 0, .22); border-top: 1px solid rgba(255, 255, 255, .18); }
+.public-detail-facts > div + div { border-left-color: rgba(255, 255, 255, .18); }
+.public-detail-facts strong { color: #fff; font: 700 28px "Barlow Condensed", sans-serif; }
+.public-detail-facts strong span, .public-detail-facts small { color: #b9e3cb; }
+.public-detail-facts .public-detail-scoring { color: #fff; font: 800 13px/1.3 Manrope, sans-serif; }
+.public-player-statline { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; border: 0; background: none; margin: 14px 0; }
+.public-player-statline > div { background: #fff; border: 1px solid #e7e1d3 !important; border-radius: 20px; padding: 16px 18px; }
+.public-player-statline strong { color: #1d5c3f; font: 700 38px/1 "Barlow Condensed", sans-serif; }
+.public-player-statline span { color: #6c7a70; font: 800 11px Manrope, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+@media (min-width: 720px) { .public-player-statline { grid-template-columns: repeat(4, 1fr); } }
+
+/* Pill tabs and filters */
+.public-filters, .competition-listing-filters { display: flex; gap: 4px; padding: 4px; border: 0; border-radius: 999px; background: #e9e3d5; overflow-x: auto; scrollbar-width: none; }
+.public-detail-tabs { border-bottom: 0; padding-bottom: 4px; margin: 14px 0; }
+.public-filters button, .competition-listing-filters button { flex: 1 0 auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #6c7a70; font: 800 13.5px Manrope, sans-serif; }
+.public-filters button[aria-pressed="true"], .competition-listing-filters button[aria-pressed="true"] { background: #13221a; color: #fff; box-shadow: none; }
+
+/* Cards and rows */
+.competition-listing-heading h1, .public-clans-heading h1 { font: 800 clamp(38px, 8vw, 56px)/1.02 Manrope, sans-serif; letter-spacing: -.045em; color: #13221a; }
+.competition-listing-heading h1 span, .public-clans-heading h1 span { color: #e0452f; }
+.competition-listing-heading .public-kicker, .public-clans-heading .public-kicker { color: #e0452f; }
+.competition-listing-item, .public-clan-index-row, .public-squad-players, .public-player-history, .public-squad-performance, .public-detail-schedule, .public-detail-panel { border: 1px solid #e7e1d3; border-radius: 22px; background: #fff; box-shadow: none; }
+.competition-listing-item:hover, .public-clan-index-row:hover { border-color: #1d5c3f; }
+.competition-listing-date { background: #eef6f1; color: #1d5c3f; border-radius: 16px; }
+.competition-listing-name { font: 800 18px/1.2 Manrope, sans-serif; letter-spacing: -.02em; color: #13221a; }
+.competition-listing-type span:first-child { color: #e0452f; font: 800 10.5px Manrope, sans-serif; letter-spacing: .1em; }
+.competition-listing-arrow { background: #1d5c3f; color: #fff; }
+.public-clan-index-tag { background: #1d5c3f; color: #fff; border-radius: 14px; font: 700 20px "Barlow Condensed", sans-serif; }
+.public-clans-count { background: #eef6f1; color: #1d5c3f; border-radius: 999px; font: 800 12px Manrope, sans-serif; }
+.public-squad-section-head h2, .public-player-history h2, .public-section-title h2 { font: 800 24px Manrope, sans-serif; letter-spacing: -.04em; color: #13221a; }
+.public-squad-player-list li, .public-player-match-row { min-height: 56px; }
+.public-player-match-kills strong { color: #1d5c3f; font: 700 26px "Barlow Condensed", sans-serif; }
+.public-player-match-date { color: #e0452f; font: 800 11px Manrope, sans-serif; }
+.public-notice { border-radius: 16px; background: #fff; border: 1px solid #e7e1d3; color: #6c7a70; }
+@media (max-width: 720px) {
+  .public-detail-heading { padding: 22px 20px 18px; }
+  .public-detail-facts strong { font-size: 26px; }
+}
+.public-page .public-detail-meta span, .public-page .public-detail-meta .icon { color: #d6efe1; }
+.public-page .public-player-hero .public-kicker, .public-page .public-detail-overview .public-kicker, .public-page .public-squad-hero .public-kicker { color: #b9e3cb; }
+.public-page .public-detail-overview .public-detail-week-off { color: #13221a; }
+.public-detail-schedule, .public-detail-panel, .public-detail-days button[aria-pressed="true"], .public-day-tabs button[aria-pressed="true"] { border-radius: 18px; }
+.public-squad-performance .public-event-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 76px; padding: 12px 4px; border-bottom: 1px solid #f0ebdf; }
+.public-squad-performance .public-event-row h2 { margin: 2px 0; font: 800 16px/1.25 Manrope, sans-serif; letter-spacing: -.02em; text-transform: none; color: #13221a; }
+.public-squad-performance .public-event-row p { margin: 0; color: #13221a; font: 700 12.5px Manrope, sans-serif; }
+.public-squad-performance .public-event-row small { color: #6c7a70; font: 600 12px Manrope, sans-serif; }
+.public-squad-performance .public-row-label { color: #e0452f; font: 800 10.5px Manrope, sans-serif; letter-spacing: .1em; }
+.public-squad-performance .public-event-row .icon { color: #1d5c3f; flex: none; }
