@@ -34,6 +34,7 @@ import type {
   PlayerRanking,
   PublicEvent,
   PublicClan,
+  PublicTeam,
   PublicSquad,
   PublicPlayer,
   PublicMatchResult,
@@ -413,6 +414,8 @@ export const api = {
       token,
       body,
     }),
+  teams: (page = 1, search = "", signal?: AbortSignal) =>
+    request<ApiPage<PublicTeam>>("/teams", { query: { page, search }, signal }),
   clans: (page = 1, search = "", signal?: AbortSignal) =>
     request<ApiPage<PublicClan>>("/clans", { query: { page, search }, signal }),
   clan: (slug: string, signal?: AbortSignal) =>

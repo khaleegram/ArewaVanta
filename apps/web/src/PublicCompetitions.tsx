@@ -96,8 +96,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </a>
             <a href="/leaderboard">Rankings</a>
             <a
-              href="/clans"
+              href="/teams"
               aria-current={
+                location.pathname.startsWith("/teams") ||
                 location.pathname.startsWith("/clans") ||
                 location.pathname.startsWith("/squads")
                   ? "page"
@@ -284,14 +285,9 @@ function StandingTable({ data }: { data: EventStandings }) {
                   <strong>
                     <a
                       className="public-inline-link"
-                      href={
-                        row.squad.clan.slug
-                          ? `/clans/${encodeURIComponent(row.squad.clan.slug)}`
-                          : `/squads/${encodeURIComponent(row.squad.slug)}`
-                      }
+                      href={`/teams/${encodeURIComponent(row.squad.slug)}`}
                     >
-                      {row.squad.clan.name}
-                      {row.slot_number ? ` · Slot ${row.slot_number}` : ""}
+                      {row.squad.name}
                     </a>
                   </strong>
                   <small className="public-mobile-meta">
@@ -515,18 +511,17 @@ export function CompetitionDetail({ slug }: { slug: string }) {
                 <div className="public-squads">
                   {data.squads.map((squad) => (
                     <a
-                      href={`/squads/${encodeURIComponent(squad.slug)}`}
+                      href={`/teams/${encodeURIComponent(squad.slug)}`}
                       key={squad.id}
                     >
                       <span className="public-squad-mark">
-                        {(squad.clan.tag || squad.name).slice(0, 2).toUpperCase()}
+                        {squad.name.slice(0, 2).toUpperCase()}
                       </span>
                       <span>
                         <strong>
-                          {squad.clan.name}
-                          {squad.slot_number ? ` · Slot ${squad.slot_number}` : ""}
+                          {squad.name}
                         </strong>
-                        <small>{squad.clan.tag || "Clan entry"}</small>
+                        <small>Team</small>
                       </span>
                     </a>
                   ))}
@@ -664,11 +659,11 @@ export function MatchPage({
                                   {row.participation_status === "unentered" ? "NOT ENTERED" : row.participation_status === "absent" ? "ABSENT" : placementLabel(row.placement)}
                                 </span>
                                 <h3>
-                                  {row.clan_slug ? (
-                                    <a href={`/clans/${encodeURIComponent(row.clan_slug)}`}>
-                                      {row.clan_name ?? row.squad_name}
+                                  {row.squad_slug ? (
+                                    <a href={`/teams/${encodeURIComponent(row.squad_slug)}`}>
+                                      {row.squad_name}
                                     </a>
-                                  ) : (row.clan_name ?? row.squad_name)}
+                                  ) : row.squad_name}
                                 </h3>
                               </div>
                               <div className="public-result-points">

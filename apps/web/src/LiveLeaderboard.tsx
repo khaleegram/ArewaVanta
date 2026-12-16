@@ -502,7 +502,7 @@ export default function LiveLeaderboard() {
   const rows =
     standings.status === "ready"
       ? standings.data.standings.filter((row) =>
-          `${row.squad.name} ${row.squad.clan.tag ?? ""} ${row.squad.clan.name}`
+          `${row.squad.name}`
             .toLowerCase()
             .includes(query.trim().toLowerCase()),
         )
@@ -557,8 +557,8 @@ export default function LiveLeaderboard() {
             .map((row) => ({
               id: row.squad.id,
               rank: row.rank,
-              name: `${row.squad.clan.name}${row.slot_number != null ? ` · Slot ${row.slot_number}` : (row.squad.clan.squad_count ?? 1) > 1 ? ` · Entry ${row.squad.squad_number ?? 1}` : ""}`,
-              tag: row.squad.clan.tag || row.squad.name.slice(0, 2),
+              name: row.squad.name,
+              tag: row.squad.name.slice(0, 2).toUpperCase(),
               score: row.total_points,
               detail: `${countLabel(row.total_kills, "kill")} · ${countLabel(row.wins, "win")} · ${countLabel(row.matches_played, "game")}`,
             }))
@@ -596,7 +596,7 @@ export default function LiveLeaderboard() {
           <a href="/leaderboard" aria-current="page">
             Leaderboards
           </a>
-          <a href="/clans">Clans</a>
+          <a href="/teams">Teams</a>
           <a href="/players">Players</a>
           <a href="/rules">Rules</a>
         </nav>
@@ -622,7 +622,7 @@ export default function LiveLeaderboard() {
             </h1>
             <p>
               {kind === "squads"
-                ? "The clans, the wins, the race to the top. This is where the North keeps score."
+                ? "The teams, the wins, the race to the top. This is where the North keeps score."
                 : "The sharpest aim. The biggest games. Meet the players making their mark."}
             </p>
           </div>
@@ -853,11 +853,11 @@ export default function LiveLeaderboard() {
                     <div className="arena-tools">
                       <label className="arena-search">
                         <Icon name="target" />
-                        <span className="sr-only">Search clans</span>
+                        <span className="sr-only">Search teams</span>
                         <input
                           type="search"
                           value={query}
-                          placeholder="Find your clan…"
+                          placeholder="Find your team…"
                           onChange={(e) => setQuery(e.target.value)}
                         />
                       </label>
@@ -912,17 +912,11 @@ export default function LiveLeaderboard() {
                             </span>
                             <span className="arena-rank-identity">
                               <RankBadge
-                                tag={
-                                  row.squad.clan.tag ||
-                                  row.squad.name.slice(0, 2)
-                                }
+                                tag={row.squad.name.slice(0, 2).toUpperCase()}
                               />
                               <span>
                                 <strong>
-                                  {row.squad.clan.name}
-                                  {row.slot_number != null
-                                    ? ` · Slot ${row.slot_number}`
-                                    : (row.squad.clan.squad_count ?? 1) > 1 ? ` · Entry ${row.squad.squad_number ?? 1}` : ""}
+                                  {row.squad.name}
                                 </strong>
                                 <small>
                                   {row.matches_played > 0
@@ -959,13 +953,9 @@ export default function LiveLeaderboard() {
                               <SquadBreakdown row={row} />
                               <a
                                 className="arena-profile-link"
-                                href={
-                                  row.squad.clan.slug
-                                    ? `/clans/${encodeURIComponent(row.squad.clan.slug)}`
-                                    : `/squads/${encodeURIComponent(row.squad.slug)}`
-                                }
+                                href={`/teams/${encodeURIComponent(row.squad.slug)}`}
                               >
-                                View clan <Icon name="arrow" />
+                                View team <Icon name="arrow" />
                               </a>
                             </div>
                           )}
@@ -975,7 +965,7 @@ export default function LiveLeaderboard() {
                     {!rows.length && (
                       <Notice>
                         {query
-                          ? "No clans match your search."
+                          ? "No teams match your search."
                           : "Squads will appear here when competition slots are assigned."}
                       </Notice>
                     )}

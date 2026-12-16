@@ -92,6 +92,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/seasons/{season}/standings', SeasonStandingsController::class)->name('api.v1.seasons.standings');
         Route::get('/series/{series}/standings', SeriesStandingsController::class)->name('api.v1.series.standings');
     });
+    Route::get('/teams', [PublicOrganizationController::class, 'teams'])
+        ->middleware('throttle:public-search')
+        ->name('api.v1.teams.index');
     Route::get('/clans', [PublicOrganizationController::class, 'clans'])
         ->middleware('throttle:public-search')
         ->name('api.v1.clans.index');

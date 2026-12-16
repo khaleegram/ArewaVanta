@@ -93,10 +93,10 @@ export const pageMetadata = {
     description: "Find upcoming and past Arewa CODM Battle Royale competitions in Nigeria. Explore weekly scrims, game schedules, participating squads and match results.",
     path: "/competitions",
   },
-  clans: {
-    title: "Arewa CODM Clans & Squads in Nigeria | ArewaVanta",
-    description: "Discover Call of Duty: Mobile clans and Battle Royale squads from the Nigerian Arewa community. View squad lineups and competition history.",
-    path: "/clans",
+  teams: {
+    title: "Arewa CODM Teams in Nigeria | ArewaVanta",
+    description: "Discover Call of Duty: Mobile Battle Royale teams from the Nigerian Arewa community. View team players and competition history.",
+    path: "/teams",
   },
   players: {
     title: "Arewa CODM Players & Profiles | ArewaVanta",

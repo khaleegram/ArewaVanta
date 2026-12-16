@@ -68,6 +68,7 @@ export function scoringLabel(
   return text || fallback;
 }
 
+/** A team stands on its own: it is shown by its name, never as "Clan · Squad N". */
 export function squadIdentity(input: {
   name?: string | null;
   squadNumber?: number | null;
@@ -76,16 +77,8 @@ export function squadIdentity(input: {
   clanSquadCount?: number | null;
 }): string {
   const name = input.name?.trim();
-  const number = input.squadNumber ?? (name ? /^squad\s+(\d+)$/i.exec(name)?.[1] : null);
-  const identity = [input.clanTag?.trim(), input.clanName?.trim()]
-    .filter((part): part is string => Boolean(part))
-    .join(" · ");
-
-  if (!input.clanName?.trim()) {
-    const fallback = name || (number ? `Squad ${number}` : "Squad");
-    return input.clanTag?.trim() ? `${input.clanTag.trim()} · ${fallback}` : fallback;
-  }
-  return `${identity}${input.clanSquadCount != null && input.clanSquadCount > 1 && number ? ` (${number})` : ""}`;
+  if (name) return name;
+  return input.clanName?.trim() || (input.squadNumber ? `Team ${input.squadNumber}` : "Team");
 }
 
 export function submissionStatusLabel(

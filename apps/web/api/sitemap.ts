@@ -7,7 +7,7 @@ type VercelResponse = {
 
 const origin = "https://arewavanta.com";
 const apiBase = (process.env.VITE_API_BASE_URL || "https://api.arewavanta.com/api/v1").replace(/\/+$/, "");
-const staticPaths = ["/", "/competitions", "/leaderboard", "/clans", "/players", "/rules"];
+const staticPaths = ["/", "/competitions", "/leaderboard", "/teams", "/players", "/rules"];
 
 type Page<T> = { data: T[]; meta?: { last_page?: number } };
 type Event = {
@@ -98,8 +98,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const indexableEvents = publicEvents(events);
     for (const event of indexableEvents) urls.add(`/competitions/${encodeURIComponent(event.slug)}`);
     for (const clan of clans) {
-      urls.add(`/clans/${encodeURIComponent(clan.slug)}`);
-      for (const squad of clan.squads ?? []) urls.add(`/squads/${encodeURIComponent(squad.slug)}`);
+      for (const squad of clan.squads ?? []) urls.add(`/teams/${encodeURIComponent(squad.slug)}`);
     }
     for (const player of players) urls.add(`/players/${encodeURIComponent(player.id)}`);
 

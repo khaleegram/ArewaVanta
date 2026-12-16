@@ -2,12 +2,11 @@ import { useState } from "react";
 import { api } from "./api/client";
 import type { SquadHistoryEntry } from "./api/types";
 import { Shell, Notice, dateText, useLoad } from "./PublicCompetitions";
-import { countLabel, squadIdentity } from "./presentation";
+import { countLabel } from "./presentation";
 import { Icon } from "./ui";
 import { pageMetadata, SITE_ORIGIN, usePageSeo } from "./seo";
 
-const clanUrl = (slug: string) => `/clans/${encodeURIComponent(slug)}`;
-const squadUrl = (slug: string) => `/squads/${encodeURIComponent(slug)}`;
+const squadUrl = (slug: string) => `/teams/${encodeURIComponent(slug)}`;
 const playerUrl = (id: string) => `/players/${encodeURIComponent(id)}`;
 function Pager({
   page,
@@ -62,93 +61,33 @@ function DirectorySearch({
     </form>
   );
 }
-export function ClanListing() {
+export function TeamListing() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [clans, retry] = useLoad(
-    (signal) => api.clans(page, search, signal),
+  const [teams, retry] = useLoad(
+    (signal) => api.teams(page, search, signal),
     `${page}:${search}`,
   );
-  usePageSeo(pageMetadata.clans);
+  usePageSeo(pageMetadata.teams);
   return (
     <Shell>
       <div className="public-clans-index">
         <header className="public-clans-heading">
-          <div><p className="public-kicker">AREWA CODM COMMUNITY</p><h1>Clans<span>.</span></h1><p>Find a clan and see its players and competition history.</p></div>
-          {clans.status === "ready" && <span className="public-clans-count">{clans.data.meta.total} registered</span>}
+          <div><p className="public-kicker">AREWA CODM COMMUNITY</p><h1>Teams<span>.</span></h1><p>Find a team and see its players and competition history.</p></div>
+          {teams.status === "ready" && <span className="public-clans-count">{teams.data.meta.total} registered</span>}
         </header>
-        <DirectorySearch label="Search clans" onSearch={(value) => { setPage(1); setSearch(value); }} />
-        <Notice state={clans} retry={retry} empty={clans.status === "ready" && !clans.data.data.length ? "No clans found." : undefined} />
+        <DirectorySearch label="Search teams" onSearch={(value) => { setPage(1); setSearch(value); }} />
+        <Notice state={teams} retry={retry} empty={teams.status === "ready" && !teams.data.data.length ? "No teams found." : undefined} />
         <div className="public-clans-list">
-          {clans.status === "ready" && clans.data.data.map((clan) => (
-            <a key={clan.id} href={clanUrl(clan.slug)} className="public-clan-index-row">
-              <span className="public-clan-index-tag">{clan.tag || "CLAN"}</span>
-              <span className="public-clan-index-copy"><strong>{clan.name}</strong><small>{clan.players?.length ?? 0} {(clan.players?.length ?? 0) === 1 ? "player" : "players"}</small></span>
+          {teams.status === "ready" && teams.data.data.map((team) => (
+            <a key={team.id} href={squadUrl(team.slug)} className="public-clan-index-row">
+              <span className="public-clan-index-tag">{team.name.slice(0, 2).toUpperCase()}</span>
+              <span className="public-clan-index-copy"><strong>{team.name}</strong><small>{team.player_count} {team.player_count === 1 ? "player" : "players"}</small></span>
               <span className="public-clan-index-open">View <Icon name="arrow" /></span>
             </a>
           ))}
         </div>
-        {clans.status === "ready" && <Pager page={clans.data.meta.current_page} last={clans.data.meta.last_page} onChange={setPage} />}
-      </div>
-    </Shell>
-  );
-}
-export function ClanPage({ slug }: { slug: string }) {
-  const [clan, retry] = useLoad(
-    (signal) => api.clan(slug, signal).then((response) => response.data),
-    slug,
-  );
-  const clanName = clan.status === "ready" ? clan.data.name : "Arewa CODM Clan";
-  const clanDescription = clan.status === "ready"
-    ? `${clan.data.name}${clan.data.tag ? ` (${clan.data.tag})` : ""} is an Arewa CODM clan in Nigeria. View its ${clan.data.players?.length ?? 0} players and competition history on ArewaVanta.`
-    : "View an Arewa CODM clan’s players and competition history in Nigeria.";
-  usePageSeo({
-    title: `${clanName} — Arewa CODM Clan & Players | ArewaVanta`,
-    description: clanDescription,
-    path: clan.status === "ready" ? clanUrl(clan.data.slug) : `/clans/${encodeURIComponent(slug)}`,
-    schema: clan.status === "ready" ? {
-      "@context": "https://schema.org",
-      "@type": "SportsOrganization",
-      name: clan.data.name,
-      alternateName: clan.data.tag || undefined,
-      description: clan.data.bio || clanDescription,
-      sport: "Call of Duty: Mobile Battle Royale",
-      url: `${SITE_ORIGIN}${clanUrl(clan.data.slug)}`,
-      member: clan.data.players?.map((player) => ({ "@type": "Person", name: player.current_ign, url: `${SITE_ORIGIN}${playerUrl(player.id)}` })),
-    } : undefined,
-  });
-  return (
-    <Shell>
-      <div className="public-clan-profile">
-        <a className="public-back" href="/clans">← All clans</a>
-        <Notice state={clan} retry={retry} />
-        {clan.status === "ready" && (
-        <>
-          <header className="public-clan-hero">
-            <span className="public-clan-hero-tag">{clan.data.tag || "CLAN"}</span>
-            <div><p className="public-kicker">AREWA CLAN</p><h1>{clan.data.name}<span>.</span></h1>{clan.data.bio && <p>{clan.data.bio}</p>}</div>
-            <span className="public-clan-hero-count">{clan.data.players?.length ?? 0}<small>{(clan.data.players?.length ?? 0) === 1 ? "PLAYER" : "PLAYERS"}</small></span>
-          </header>
-          <section className="public-clan-squads">
-            <div className="public-clan-section-head"><div><p className="public-kicker">THE ROSTER</p><h2>Clan players<span>.</span></h2></div><span>{clan.data.players?.length ?? 0}</span></div>
-            <div className="public-clan-squad-list">
-              {clan.data.players?.length ? (
-              <>
-              {clan.data.players.map((player) => (
-                <a key={player.id} href={playerUrl(player.id)} className="public-clan-squad-row">
-                  <span className="public-clan-squad-no">{player.current_ign.slice(0, 2).toUpperCase()}</span>
-                  <span><strong>{player.current_ign}</strong><small>{clan.data.tag} · {clan.data.name}</small></span>
-                  <Icon name="arrow" />
-                </a>
-              ))}
-              </>
-              ) : (
-                <div className="public-notice">No players registered yet.</div>
-              )}
-            </div>
-          </section>
-        </>
-      )}
+        {teams.status === "ready" && <Pager page={teams.data.meta.current_page} last={teams.data.meta.last_page} onChange={setPage} />}
       </div>
     </Shell>
   );
@@ -218,16 +157,14 @@ export function SquadPage({ slug }: { slug: string }) {
     (signal) => api.squad(slug, signal).then((response) => response.data),
     slug,
   );
-  const squadName = squad.status === "ready"
-    ? squadIdentity({ name: squad.data.name, squadNumber: squad.data.squad_number, clanTag: squad.data.clan.tag, clanName: squad.data.clan.name, clanSquadCount: squad.data.clan.squad_count })
-    : "Arewa CODM Squad";
+  const squadName = squad.status === "ready" ? squad.data.name : "Arewa CODM Team";
   const squadDescription = squad.status === "ready"
-    ? `${squadName} represents ${squad.data.clan.name} (${squad.data.clan.tag || "Arewa CODM clan"}) in Call of Duty: Mobile Battle Royale competitions. View its players and results.`
+    ? `${squadName} competes in Call of Duty: Mobile Battle Royale scrims in Nigeria. View its players and results.`
     : "View this Arewa CODM Battle Royale squad’s players and competition history.";
   usePageSeo({
-    title: `${squadName} — CODM Squad & Players | ArewaVanta`,
+    title: `${squadName} — CODM Team & Players | ArewaVanta`,
     description: squadDescription,
-    path: squad.status === "ready" ? squadUrl(squad.data.slug) : `/squads/${encodeURIComponent(slug)}`,
+    path: squad.status === "ready" ? squadUrl(squad.data.slug) : `/teams/${encodeURIComponent(slug)}`,
     schema: squad.status === "ready" ? {
       "@context": "https://schema.org",
       "@type": "SportsTeam",
@@ -235,20 +172,18 @@ export function SquadPage({ slug }: { slug: string }) {
       sport: "Call of Duty: Mobile Battle Royale",
       url: `${SITE_ORIGIN}${squadUrl(squad.data.slug)}`,
       member: squad.data.roster.map((player) => ({ "@type": "Person", name: player.ign })),
-      parentOrganization: { "@type": "SportsOrganization", name: squad.data.clan.name, url: `${SITE_ORIGIN}${clanUrl(squad.data.clan.slug)}` },
     } : undefined,
   });
   return (
     <Shell>
       <div className="public-squad-profile">
-        <a className="public-back" href={squad.status === "ready" ? clanUrl(squad.data.clan.slug) : "/clans"}>← Clan</a>
+        <a className="public-back" href="/teams">← All teams</a>
         <Notice state={squad} retry={retry} />
         {squad.status === "ready" && (
         <>
           <header className="public-squad-hero">
-            <div className="public-squad-hero-top"><a href={clanUrl(squad.data.clan.slug)}>{squad.data.clan.tag} · {squad.data.clan.name}<Icon name="arrow" /></a><span>TEAM {squad.data.squad_number ?? "—"}</span></div>
-            <h1>{squadIdentity({ name: squad.data.name, squadNumber: squad.data.squad_number, clanTag: squad.data.clan.tag, clanName: squad.data.clan.name, clanSquadCount: squad.data.clan.squad_count })}<span>.</span></h1>
-            <p>Players representing this squad.</p>
+            <h1>{squad.data.name}<span>.</span></h1>
+            <p>Players in this team’s pool.</p>
           </header>
           <section className="public-squad-players">
             <div className="public-squad-section-head"><div><p className="public-kicker">SQUAD PLAYERS</p><h2>Players<span>.</span></h2></div><span>{squad.data.roster.length}</span></div>
@@ -305,7 +240,7 @@ export function PlayerPage({ id }: { id: string }) {
   );
   const playerName = player.status === "ready" ? player.data.current_ign : "Arewa CODM Player";
   const playerDescription = player.status === "ready"
-    ? `${playerName} is a Call of Duty: Mobile Battle Royale player in the Arewa community. View clan affiliation, match appearances, kills and competition history.`
+    ? `${playerName} is a Call of Duty: Mobile Battle Royale player in the Arewa community. View teams, match appearances, kills and competition history.`
     : "View an Arewa CODM player’s clan affiliation, match appearances and competition statistics.";
   usePageSeo({
     title: `${playerName} — Arewa CODM Player Profile | ArewaVanta`,
@@ -317,7 +252,7 @@ export function PlayerPage({ id }: { id: string }) {
       name: player.data.current_ign,
       url: `${SITE_ORIGIN}${playerUrl(player.data.id)}`,
       description: playerDescription,
-      memberOf: player.data.clan ? { "@type": "SportsOrganization", name: player.data.clan.name, url: `${SITE_ORIGIN}${clanUrl(player.data.clan.slug)}` } : undefined,
+      
     } : undefined,
   });
   return (
@@ -334,14 +269,15 @@ export function PlayerPage({ id }: { id: string }) {
                 <h1>{player.data.current_ign}<span>.</span></h1>
                 {player.data.uid && <p className="public-player-uid">CODM UID <strong>{player.data.uid}</strong></p>}
               </div>
-              {player.data.clan && (
+              {!!player.data.current_squads?.length && (
                 <div className="public-player-affiliations">
-                  <small>CLAN</small>
-                  <a href={clanUrl(player.data.clan.slug)}>
-                    {player.data.clan.tag && <b>{player.data.clan.tag}</b>}
-                    <span>{player.data.clan.name}</span>
-                    <Icon name="arrow" />
-                  </a>
+                  <small>{player.data.current_squads.length === 1 ? "TEAM" : "TEAMS"}</small>
+                  {player.data.current_squads.map((team) => (
+                    <a key={team.id} href={squadUrl(team.slug)}>
+                      <span>{team.name}</span>
+                      <Icon name="arrow" />
+                    </a>
+                  ))}
                 </div>
               )}
             </header>
@@ -360,7 +296,7 @@ export function PlayerPage({ id }: { id: string }) {
                       <span className="public-player-match-date">{dateText(match.event_date)}</span>
                       <span className="public-player-match-info">
                         <strong>{match.event_title}</strong>
-                        <small>Game {match.match_index} · {match.map_label} · {match.clan_name ?? match.squad_name}</small>
+                        <small>Game {match.match_index} · {match.map_label} · {match.squad_name}</small>
                         {match.ign_snapshot !== player.data.current_ign && <small>Played as {match.ign_snapshot}</small>}
                       </span>
                       <span className="public-player-match-kills"><strong>{match.kills}</strong><small>KILLS</small></span>

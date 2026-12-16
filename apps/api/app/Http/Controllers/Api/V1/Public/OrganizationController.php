@@ -26,6 +26,24 @@ final class OrganizationController extends Controller
         ]);
     }
 
+    public function teams(Request $request): JsonResponse
+    {
+        $filters = $request->validate(['search' => ['sometimes', 'nullable', 'string', 'max:100']]);
+        $search = Str::lower($filters['search'] ?? '');
+        $teams = Squad::query()->where('status', 'active')
+            ->withCount(['memberships as player_count' => fn ($query) => $query->whereNull('left_at')
+                ->whereHas('player', fn ($player) => $player->where('status', 'active'))])
+            ->when($search !== '', fn ($query) => $query->whereRaw('LOWER(name) LIKE ?', ['%'.$search.'%']))
+            ->orderBy('name')->orderBy('id')->paginate(30);
+
+        return response()->json([
+            'data' => $teams->getCollection()->map(static fn (Squad $squad): array => [
+                'id' => $squad->id, 'name' => $squad->name, 'slug' => $squad->slug, 'player_count' => (int) $squad->player_count,
+            ])->values(),
+            'meta' => ['current_page' => $teams->currentPage(), 'last_page' => $teams->lastPage(), 'total' => $teams->total()],
+        ]);
+    }
+
     public function clan(string $clan): JsonResponse
     {
         $model = Clan::query()->with(['squads', 'players' => fn ($query) => $query->where('status', 'active')->orderBy('current_ign')])->where('slug', $clan)->firstOrFail();

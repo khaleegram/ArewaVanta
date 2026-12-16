@@ -21,7 +21,7 @@ final class MatchResultResource extends JsonResource
             'results' => $this->whenLoaded('squadResults', fn () => $this->squadResults->map(static fn ($result): array => [
                 'squad_id' => $result->squad_id,
                 'source_team_number' => $sourceTeams->get($result->squad_id),
-                'squad_name' => $result->squad_name_snapshot,
+                'squad_name' => $result->squad?->name ?? $result->squad_name_snapshot,
                 'squad_number' => $result->squad?->squad_number,
                 'squad_slug' => $result->squad?->slug,
                 'clan_name' => $result->squad?->clan?->name,

@@ -22,6 +22,7 @@ export type PublicClan = {
   players?: PublicPlayer[];
   squads: { id: Id; name: string; squad_number?: number; slug: string; tag: string | null }[];
 };
+export type PublicTeam = { id: Id; name: string; slug: string; player_count: number };
 export type PublicSquad = {
   id: Id;
   name: string;

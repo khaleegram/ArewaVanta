@@ -23,8 +23,7 @@ import {
   MatchPage,
 } from "./PublicCompetitions";
 import {
-  ClanListing,
-  ClanPage,
+  TeamListing,
   SquadPage,
   PlayerListing,
   PlayerPage,
@@ -54,7 +53,7 @@ function renderRoute() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const shortLeaderboard = /^\/l\/[a-z0-9]{8}$/i.test(path);
   const eventMatch = path.match(/^\/competitions\/([^/]+)(?:\/games\/([^/]+))?$/);
-  const personMatch = path.match(/^\/(clans|squads|players)\/([^/]+)$/);
+  const personMatch = path.match(/^\/(teams|squads|players)\/([^/]+)$/);
   const managerResultsMatch = path.match(/^\/manage\/competitions\/([^/]+)\/results$/);
   const managerAssistantMatch = path.match(/^\/manage\/competitions\/([^/]+)\/assistant(?:\/[^/]+)?$/);
   const managerEntriesMatch = path.match(/^\/manage\/competitions\/([^/]+)\/entries$/);
@@ -63,6 +62,10 @@ function renderRoute() {
   const monthlyMatch = path.match(/^\/manage\/clans\/([^/]+)\/reports$/);
   let page: React.ReactNode;
 
+  if (path === "/clans" || path.startsWith("/clans/")) {
+    window.location.replace("/teams");
+    return null;
+  }
   if (path === "/rules") page = <Rules />;
   else if (path === "/leaderboard" || shortLeaderboard) page = <LiveLeaderboard />;
   else if (checkInMatch) page = <CompetitionCheckIn eventId={decodeURIComponent(checkInMatch[1])} />;
@@ -82,18 +85,14 @@ function renderRoute() {
   else if (path === "/forgot-password") page = <ForgotPasswordPage />;
   else if (path === "/reset-password") page = <ResetPasswordPage />;
   else if (path === "/competitions") page = <CompetitionListing />;
-  else if (path === "/clans") page = <ClanListing />;
+  else if (path === "/teams") page = <TeamListing />;
   else if (path === "/players") page = <PlayerListing />;
   else if (personMatch) {
     try {
       const id = decodeURIComponent(personMatch[2]);
-      page = personMatch[1] === "clans"
-        ? <ClanPage slug={id} />
-        : personMatch[1] === "squads"
-          ? <SquadPage slug={id} />
-          : <PlayerPage id={id} />;
+      page = personMatch[1] === "players" ? <PlayerPage id={id} /> : <SquadPage slug={id} />;
     } catch {
-      page = <ClanListing />;
+      page = <TeamListing />;
     }
   } else if (eventMatch) {
     try {
@@ -129,7 +128,7 @@ function renderRoute() {
     "/",
     "/leaderboard",
     "/competitions",
-    "/clans",
+    "/teams",
     "/players",
     "/rules",
   ].includes(path) && !shortLeaderboard && !eventMatch && !personMatch) {

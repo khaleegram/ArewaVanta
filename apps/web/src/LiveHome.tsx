@@ -117,7 +117,7 @@ function Header() {
           <a href="/leaderboard" onClick={() => setOpen(false)}>
             Rankings
           </a>
-          <a href="/clans" onClick={() => setOpen(false)}>
+          <a href="/teams" onClick={() => setOpen(false)}>
             Clans
           </a>
           <a href="/players" onClick={() => setOpen(false)}>
@@ -595,11 +595,6 @@ export default function LiveHome() {
                               {String(row.rank).padStart(2, "0")}
                             </td>
                             <th scope="row">
-                              {row.squad.squad_number ? (
-                                <span className="home-squad-tag">
-                                  S{row.squad.squad_number}
-                                </span>
-                              ) : null}
                               <span className="home-squad-name">
                                 {squadIdentity({
                                   name: row.squad.name,
@@ -659,8 +654,8 @@ export default function LiveHome() {
                   <small>Points, kills and form</small>
                   <Icon name="arrow" />
                 </a>
-                <a href="/clans">
-                  <span>Clans</span>
+                <a href="/teams">
+                  <span>Teams</span>
                   <small>Rosters across the north</small>
                   <Icon name="arrow" />
                 </a>
@@ -683,7 +678,7 @@ export default function LiveHome() {
           <nav aria-label="Footer navigation">
             <a href="#competition">Competition</a>
             <a href="/competitions">All competitions</a>
-            <a href="/clans">Clans</a>
+            <a href="/teams">Teams</a>
             <a href="/players">Players</a>
             <a href="/rules">Scrim rules</a>
             <a href="/manage/competitions">Organizer access</a>
