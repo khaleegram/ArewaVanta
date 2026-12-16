@@ -19,6 +19,7 @@ import { Icon } from "./ui";
 import { SiteFooter, SiteHeader, SiteTabs } from "./SiteChrome";
 import { leaderboardSharePath, pageMetadata, usePageSeo } from "./seo";
 import "./rankings-arena.css";
+import "./standings-evolved.css";
 
 type Kind = "squads" | "players";
 type Load<T> =
@@ -69,7 +70,7 @@ function Leaders({ entries, kind }: { entries: SpotlightEntry[]; kind: Kind }) {
           <Icon name="trophy" /> The front runners
         </span>
         <small>
-          {kind === "squads" ? "Clan slot standings" : "Individual performance"}
+          {kind === "squads" ? "Team standings" : "Individual performance"}
         </small>
       </div>
       <div className="arena-podium">
@@ -172,7 +173,7 @@ function Tabs({
         >
           <Icon name={item === "squads" ? "trophy" : "target"} />
           <span>
-            {item === "squads" ? "Clan slot standings" : "Player rankings"}
+            {item === "squads" ? "Team standings" : "Player rankings"}
           </span>
         </button>
       ))}
@@ -602,9 +603,7 @@ export default function LiveLeaderboard() {
               <i /> AREWA CODM · THE RANKINGS
             </span>
             <h1 id="arena-title">
-              Every game.
-              <br />
-              <em>Make it count.</em>
+              Standings<em>.</em>
             </h1>
             <p>
               {kind === "squads"
@@ -615,7 +614,7 @@ export default function LiveLeaderboard() {
           <div className="arena-hero-stats">
             <div>
               <span>
-                {kind === "squads" ? "CLAN SLOTS IN THE RACE" : "RANKED PLAYERS"}
+                {kind === "squads" ? "TEAMS IN THE RACE" : "RANKED PLAYERS"}
               </span>
               <strong>
                 {kind === "squads"
@@ -818,7 +817,7 @@ export default function LiveLeaderboard() {
                       <div>
                         <span className="arena-kicker">THE FULL PICTURE</span>
                         <h2 id="rankings-title">
-                          Clan slot standings<span>{squadCount}</span>
+                          Team standings<span>{squadCount}</span>
                         </h2>
                         <p>
                           {activeContext.title} ·{" "}

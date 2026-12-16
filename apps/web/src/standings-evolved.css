@@ -1,0 +1,65 @@
+/* Standings page in the same look as the landing page (design C). Loaded after rankings-arena.css. */
+.arena-page { --arena-green: #1d5c3f; background: #f4f0e6; color: #13221a; }
+.arena-main { max-width: 1180px; padding: 14px 14px 0; }
+.arena-hero { background: #1d5c3f url("/images/northern-force.webp") 78% 30% / cover; background-blend-mode: normal; border-radius: 26px; min-height: 0; padding: 26px 22px; box-shadow: 0 18px 40px -18px rgba(29, 92, 63, .6); }
+.arena-hero::before { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, #1d5c3f 12%, rgba(29, 92, 63, .82) 55%, rgba(29, 92, 63, .35)); }
+.arena-hero-art { display: none; }
+.arena-eyebrow { font: 800 11.5px Manrope, sans-serif; letter-spacing: .1em; color: #b9e3cb; }
+.arena-eyebrow i { background: #ffb4a6; }
+.arena-hero h1 { font: 800 clamp(38px, 6vw, 60px)/1.02 Manrope, sans-serif; letter-spacing: -.045em; margin: 10px 0 8px; }
+.arena-hero h1 em { color: #ffb4a6; }
+.arena-hero-copy > p { font: 500 14px/1.5 Manrope, sans-serif; color: #d6efe1; max-width: 420px; }
+.arena-hero-stats { border-color: rgba(255, 255, 255, .22); }
+.arena-hero-stats > div > span { font: 700 11px Manrope, sans-serif; color: #b9e3cb; letter-spacing: .1em; }
+.arena-hero-stats strong { font: 700 clamp(44px, 7vw, 64px) "Barlow Condensed", sans-serif; color: #fff; }
+.arena-hero-stats strong .icon { color: #ffb4a6; }
+.arena-hero-stats > p { font: 500 12.5px/1.5 Manrope, sans-serif; color: #d6efe1; }
+.arena-status-dot { background: #ffb4a6; }
+.arena-navigation { margin: 18px 0 12px; }
+.arena-tabs { border-radius: 999px; background: #e9e3d5; border: 0; padding: 4px; }
+.arena-tabs button { min-height: 44px; border-radius: 999px; font: 800 13.5px Manrope, sans-serif; color: #6c7a70; }
+.arena-tabs button[aria-selected="true"] { background: #13221a; color: #fff; box-shadow: none; }
+.arena-tabs button[aria-selected="true"] .icon { color: #fff; }
+.arena-share-strip, .arena-select, .arena-lastweek { background: #fff; border: 1px solid #e7e1d3; border-radius: 16px; }
+.arena-share-strip button { background: #1d5c3f; border-radius: 12px; }
+.arena-share-strip a { color: #1d5c3f; }
+.arena-select small, .arena-lastweek small, .arena-share-strip small { font: 800 10px Manrope, sans-serif; letter-spacing: .1em; color: #e0452f; }
+.arena-select select { font: 800 14px Manrope, sans-serif; color: #13221a; }
+.arena-lastweek { color: #1d5c3f; font-family: Manrope, sans-serif; font-weight: 800; }
+.arena-lastweek.is-active { background: #1d5c3f; border-color: #1d5c3f; color: #fff; }
+.arena-section-label { font: 800 12px Manrope, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #13221a; }
+.arena-contender { border-radius: 22px; background: #fff; border: 1px solid #e7e1d3; }
+.arena-place-1 { background: #1d5c3f; border-color: #1d5c3f; color: #fff; }
+.arena-place-1 .arena-contender-top, .arena-place-1 .arena-contender-caption { color: #b9e3cb; }
+.arena-place-1 .arena-badge { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); color: #fff; }
+.arena-contender h3, .arena-contender strong { font-family: Manrope, sans-serif; letter-spacing: -.02em; }
+.arena-board { border-radius: 22px; background: #fff; border: 1px solid #e7e1d3; }
+.arena-kicker { font: 800 10.5px Manrope, sans-serif; letter-spacing: .12em; color: #e0452f; }
+.arena-board-heading h2 { font: 800 26px Manrope, sans-serif; letter-spacing: -.04em; color: #13221a; }
+.arena-search { background: #f7f4ec; border-color: #e7e1d3; border-radius: 14px; }
+.arena-column-head { background: #f7f4ec; border-color: #eee8da; color: #6c7a70; font-family: Manrope, sans-serif; }
+.arena-rank-row { border-top: 1px solid #f0ebdf; }
+.arena-rank-row:hover { background: #faf7ef; }
+.arena-rank-leader { background: #eef6f1; }
+.arena-rank-number { background: #f4f0e6; border-radius: 10px; color: #6c7a70; font-family: "Barlow Condensed", sans-serif; font-size: 16px; }
+.arena-rank-leader .arena-rank-number { background: #1d5c3f; color: #fff; }
+.arena-badge { background: #f4f0e6; border-color: #e7e1d3; color: #1d5c3f; border-radius: 12px; }
+.arena-rank-score, .arena-contender-bottom strong { font-family: "Barlow Condensed", sans-serif; }
+.arena-expanded { background: #f7f4ec; }
+.arena-footer { display: none; }
+@media (max-width: 720px) {
+  .arena-main { padding: 14px 14px 0; }
+  .arena-hero { display: grid; padding: 22px 20px; grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: 26px; }
+  .arena-hero-copy > p { display: block; font-size: 13px; }
+  .arena-hero h1 { font-size: 36px; }
+  .arena-hero-stats { padding-top: 12px; }
+  .arena-hero-stats strong { font-size: 40px; }
+  .arena-share-strip { display: none; }
+  .arena-filters { margin-bottom: 20px; }
+}
+.arena-contender h2 { font: 800 15px/1.3 Manrope, sans-serif; letter-spacing: -.02em; }
+.arena-contender-main p { font: 500 12px/1.5 Manrope, sans-serif; }
+.arena-lastweek { font: 800 14px Manrope, sans-serif; }
+.arena-lastweek small { font-weight: 800; }
+.arena-place-1 .arena-badge { color: #fff; }
+.arena-place-1 .arena-contender-bottom strong, .arena-place-1 .arena-contender-bottom b { color: #ffb4a6; }
