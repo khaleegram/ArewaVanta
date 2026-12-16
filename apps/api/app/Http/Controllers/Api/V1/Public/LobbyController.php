@@ -37,7 +37,7 @@ class LobbyController extends Controller
             'open' => $registrations->isOpen($day),
             'capacity' => $registrations->capacity($day),
             'registered' => $taken->count(),
-            'games' => $day->matches->map(fn ($m): array => ['id' => $m->id, 'index' => (int) $m->match_index, 'map' => $m->map_label, 'has_results' => $m->current_published_revision_id !== null])->values(),
+            'games' => $day->matches->map(fn ($m): array => ['id' => $m->id, 'index' => (int) $m->match_index, 'starts_at' => $firstGame->addMinutes(((int) $m->match_index - 1) * (int) config('scrims.game_interval_minutes'))->toIso8601String(), 'map' => $m->map_label, 'has_results' => $m->current_published_revision_id !== null])->values(),
             'slots' => $taken->map(fn (DayRegistration $r): array => ['slot' => $r->slot_number, 'team' => $r->squad?->name, 'team_slug' => $r->squad?->slug])->values(),
         ]], headers: ['Cache-Control' => 'public, max-age=30']);
     }

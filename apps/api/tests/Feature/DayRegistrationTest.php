@@ -84,9 +84,9 @@ final class DayRegistrationTest extends TestCase
         [$organizer, $day, $kano, , $kanoCaptain] = $this->setUpDay();
         $this->register($kanoCaptain, $day, $kano, 2)->assertOk();
 
-        $this->travelTo($day->event_date->copy()->setTime(21, 59, 0)->shiftTimezone($day->event->timezone));
+        $this->travelTo($day->event_date->copy()->setTime(22, 29, 0)->shiftTimezone($day->event->timezone));
         $this->register($kanoCaptain, $day, $kano, 5)->assertOk();
-        $this->travelTo($day->event_date->copy()->setTime(22, 1, 0)->shiftTimezone($day->event->timezone));
+        $this->travelTo($day->event_date->copy()->setTime(22, 31, 0)->shiftTimezone($day->event->timezone));
         $this->register($kanoCaptain, $day, $kano, 6)->assertStatus(409);
         $this->actingAs($kanoCaptain, 'sanctum')->deleteJson("/api/v1/manage/registration/days/{$day->id}/squads/{$kano->id}")->assertStatus(409);
         $this->register($organizer, $day, $kano, 6)->assertOk();
@@ -144,5 +144,7 @@ final class DayRegistrationTest extends TestCase
         $this->assertSame(['slot' => 4, 'team' => 'Kano Reapers', 'team_slug' => $kano->slug], $lobby['slots'][0]);
         $this->assertStringNotContainsString('GrBtness', json_encode($lobby));
         $this->assertNotEmpty($lobby['games']);
+        $this->assertSame('23:00', substr($lobby['first_game_at'], 11, 5));
+        $this->assertSame('23:30', substr($lobby['games'][1]['starts_at'], 11, 5));
     }
 }

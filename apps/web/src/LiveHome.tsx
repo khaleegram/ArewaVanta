@@ -99,7 +99,7 @@ function Hero({ lobby, now }: { lobby: Load<PublicLobby | null>; now: number }) 
           : <h1 id="hx-title">Lobby's locked.<br /><span>Games from {clock(l.first_game_at, l.day.timezone, true)}.</span></h1>}
         <p>
           {open
-            ? <>{l.games.length} games from {clock(l.first_game_at, l.day.timezone)}. Register your team, choose your four, and you're in the lobby.</>
+            ? <>{l.games.length} games, {clock(l.first_game_at, l.day.timezone)} to {clock(l.games[l.games.length - 1]?.starts_at ?? l.first_game_at, l.day.timezone)}. Register your team, choose your four, and you're in the lobby.</>
             : <>{l.registered} teams are in. Results go live after each game.</>}
         </p>
         <div className="hx-facts">
@@ -174,8 +174,8 @@ export default function LiveHome() {
                 {l.games.map((game, i) => (
                   <a key={game.id} className="hx-game" href={`/competitions/${encodeURIComponent(l.event.slug)}/games/${encodeURIComponent(game.id)}`}>
                     <span className={`hx-thumb hx-thumb-${i % 2}`}><b>G{game.index}</b></span>
-                    <span><strong>{game.map}</strong><small>{game.has_results ? "Results are in" : i === 0 ? `Registration locks ${clock(l.closes_at, l.day.timezone)}` : `Follows G${l.games[i - 1].index}`}</small></span>
-                    <span className="hx-time">{game.has_results ? "✓" : i === 0 ? clock(l.first_game_at, l.day.timezone) : ""}</span>
+                    <span><strong>{game.map}</strong><small>{game.has_results ? "Results are in" : i === 0 ? `Registration locks ${clock(l.closes_at, l.day.timezone)}` : `${game.map === l.games[i - 1].map ? "Same lobby" : "New map"} · follows G${l.games[i - 1].index}`}</small></span>
+                    <span className="hx-time">{clock(game.starts_at, l.day.timezone)}{game.has_results ? " ✓" : ""}</span>
                   </a>
                 ))}
               </div>

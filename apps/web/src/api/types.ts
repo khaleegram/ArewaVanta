@@ -682,6 +682,6 @@ export type PublicLobby = {
   open: boolean;
   capacity: number;
   registered: number;
-  games: { id: Id; index: number; map: string; has_results: boolean }[];
+  games: { id: Id; index: number; starts_at: string; map: string; has_results: boolean }[];
   slots: { slot: number; team: string | null; team_slug: string | null }[];
 };
