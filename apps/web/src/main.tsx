@@ -44,7 +44,6 @@ import "./pwa-install.css";
 import "./workspace-theme.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
-const OrganizerAssistant = React.lazy(() => import("./OrganizerAssistant"));
 const IntakeWorkspace = React.lazy(() => import("./IntakeWorkspace"));
 const AssistantChat = React.lazy(() => import("./AssistantChat"));
 const DayRegistration = React.lazy(() => import("./DayRegistration"));
@@ -62,6 +61,10 @@ function renderRoute() {
   const monthlyMatch = path.match(/^\/manage\/clans\/([^/]+)\/reports$/);
   let page: React.ReactNode;
 
+  if (managerAssistantMatch || managerEntriesMatch) {
+    window.location.replace(managerAssistantMatch ? "/manage/assistant" : "/manage/register");
+    return null;
+  }
   if (path === "/clans" || path.startsWith("/clans/")) {
     window.location.replace("/teams");
     return null;
@@ -75,8 +78,6 @@ function renderRoute() {
   else if (path === "/manage/register" || path === "/register") page = <React.Suspense fallback={<p role="status">Loading registration…</p>}><DayRegistration /></React.Suspense>;
   else if (path === "/manage/assistant/results" || path === "/assistant/results") page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><IntakeWorkspace /></React.Suspense>;
   else if (path === "/manage/assistant" || path === "/assistant") page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><AssistantChat /></React.Suspense>;
-  else if (managerAssistantMatch) page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><OrganizerAssistant eventId={decodeURIComponent(managerAssistantMatch[1])} /></React.Suspense>;
-  else if (managerEntriesMatch) page = <CompetitionManager entriesEventId={decodeURIComponent(managerEntriesMatch[1])} />;
   else if (managerCompetitionMatch) page = <CompetitionManager workspaceEventId={decodeURIComponent(managerCompetitionMatch[1])} />;
   else if (path === "/manage/competitions") page = <CompetitionManager />;
   else if (path === "/manage/directory") page = <DirectoryManager />;

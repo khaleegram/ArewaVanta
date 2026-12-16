@@ -150,7 +150,7 @@ export default function ResultManager({ eventId }: { eventId: string }) {
               </h1>
               <p>Record what you know. Finish or correct any game anytime.</p>
             </div>
-            <a href={`/manage/competitions/${encodeURIComponent(eventId)}/assistant${validGame ? `?match=${encodeURIComponent(game!)}` : ""}`} target="_blank" rel="noreferrer">Ask assistant ↗</a>
+            <a href="/manage/assistant" target="_blank" rel="noreferrer">Ask assistant ↗</a>
           </header>
           <label className="score-game-select">
             Game

@@ -81,15 +81,23 @@ final class IntakeEvaluator
             }
         }
         $wrong = 0;
+        $uncredited = 0;
         $diffs = [];
+        $everyone = $truth->flatMap(fn (array $r): array => collect($r['players'] ?? [])->pluck('player_id')->filter()->map(fn (string $id): string => strtolower($id))->all())->all();
         $names = Player::query()->whereIn('id', collect($proposal->payload['rows'])->flatMap(fn (array $r): array => collect($r['players'] ?? [])->pluck('player_id')->filter()->all())->all())->pluck('current_ign', 'id')->mapWithKeys(fn ($ign, $id): array => [strtolower($id) => $ign]);
         foreach ($draft['rows'] as $mine) {
             $row = $truth->get($mine['squad_id']);
             $ids = collect($row['players'] ?? [])->pluck('player_id')->filter()->map(fn (string $id): string => strtolower($id))->all();
             foreach ($mine['players'] as $player) {
                 if ($row !== null && $player['player_id'] !== null && ! in_array(strtolower($player['player_id']), $ids, true)) {
+                    if (! in_array(strtolower($player['player_id']), $everyone, true)) {
+                        $uncredited++;
+                        $diffs[] = 'UNCREDITED slot '.$mine['slot'].': “'.$player['printed'].'” read as '.$player['ign'].' ('.$player['status'].', '.$player['confidence'].'); no saved team in this game credits him, so the saved results may simply lack him.';
+
+                        continue;
+                    }
                     $wrong++;
-                    $diffs[] = 'EXTRA slot '.$mine['slot'].': “'.$player['printed'].'” read as '.$player['ign'].' ('.$player['status'].', '.$player['confidence'].'); saved team has '.implode(', ', array_map(fn (string $i): string => $names[$i] ?? $i, $ids)).'.';
+                    $diffs[] = 'WRONG slot '.$mine['slot'].': “'.$player['printed'].'” read as '.$player['ign'].' ('.$player['status'].', '.$player['confidence'].'); saved team has '.implode(', ', array_map(fn (string $i): string => $names[$i] ?? $i, $ids)).'.';
                 }
             }
         }
@@ -100,7 +108,7 @@ final class IntakeEvaluator
         return [
             'match_id' => $match->id, 'title' => $sheet['date'].' · game '.$sheet['game'],
             'truth_rows' => $truthRows, 'rows_found' => $rowsFound, 'placement_ok' => $placementOk, 'team_kills_ok' => $killsOk,
-            'truth_players' => $truthPlayers, 'players_found' => $playersFound, 'player_kills_ok' => $killsMatch, 'players_wrong' => $wrong,
+            'truth_players' => $truthPlayers, 'players_found' => $playersFound, 'player_kills_ok' => $killsMatch, 'players_wrong' => $wrong, 'players_uncredited' => $uncredited,
             'questions' => $draft['stats']['questions'], 'new' => $draft['stats']['new'], 'draft_rows' => $draft['stats']['teams'],
             'diffs' => $diffs, 'game_found' => $found['chosen'] === $match->id, 'game_confident' => $found['certain'],
         ];
@@ -142,6 +150,7 @@ final class IntakeEvaluator
             'players_attributed_pct' => $rate($sum('players_found'), $sum('truth_players')),
             'player_kills_pct' => $rate($sum('player_kills_ok'), $sum('players_found')),
             'wrong_attributions' => $sum('players_wrong'),
+            'uncredited_in_saved' => $sum('players_uncredited'),
             'questions_per_game' => $count === 0 ? 0.0 : round($sum('questions') / $count, 2),
             'game_chosen_correctly_pct' => $rate(count(array_filter($games, fn (array $g): bool => $g['game_found'])), $count),
             'game_asked_pct' => $rate(count(array_filter($games, fn (array $g): bool => ! $g['game_confident'])), $count),

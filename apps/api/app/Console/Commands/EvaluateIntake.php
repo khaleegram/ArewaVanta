@@ -19,9 +19,9 @@ final class EvaluateIntake extends Command
 
             return self::SUCCESS;
         }
-        $this->table(['Game', 'Teams', 'Place', 'Team kills', 'Players', 'Wrong', 'Asked', 'Game found'], array_map(fn (array $g): array => [
+        $this->table(['Game', 'Teams', 'Place', 'Team kills', 'Players', 'Wrong', 'Uncredited', 'Asked', 'Game found'], array_map(fn (array $g): array => [
             $g['title'], $g['rows_found'].'/'.$g['truth_rows'], $g['placement_ok'].'/'.$g['rows_found'], $g['team_kills_ok'].'/'.$g['rows_found'],
-            $g['players_found'].'/'.$g['truth_players'], $g['players_wrong'], $g['questions'], $g['game_found'] ? 'yes' : ($g['game_confident'] ? 'WRONG' : 'asks'),
+            $g['players_found'].'/'.$g['truth_players'], $g['players_wrong'], $g['players_uncredited'], $g['questions'], $g['game_found'] ? 'yes' : ($g['game_confident'] ? 'WRONG' : 'asks'),
         ], $report['games']));
         if ($this->option('details')) {
             foreach ($report['games'] as $game) {

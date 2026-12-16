@@ -20,7 +20,6 @@ import {
   submissionStatusLabel,
 } from "./presentation";
 import { clearStoredToken, getStoredToken, storeToken, tokenKey } from "./authStorage";
-import SlotManager from "./SlotManager";
 import "./competition-manager.css";
 
 type Load<T> =
@@ -626,7 +625,7 @@ function EventWorkspace({
   const lastDate = event.days?.[event.days.length - 1]?.date ?? null;
   const canInviteOrganizers = user.roles.some((role) => role.role === "platform_admin" || (role.role === "organizer" && (role.scope_type === "global" || (role.scope_type === "event" && role.scope_id === event.id))));
   const resultsUrl = `/manage/competitions/${encodeURIComponent(event.id)}/results`;
-  const entriesUrl = `/manage/competitions/${encodeURIComponent(event.id)}/entries`;
+  const entriesUrl = "/manage/register";
   return (
     <div className="event-studio">
       <div className="studio-toolbar">
@@ -652,7 +651,7 @@ function EventWorkspace({
       <div className="studio-actions">
         <a className="studio-action-primary" href={resultsUrl}>Enter results <Icon name="arrow" /></a>
         <a className="studio-action-secondary" href={`/manage/assistant?event=${encodeURIComponent(event.id)}`}>Ask assistant <Icon name="arrow" /></a>
-        <a className="studio-action-secondary" href={entriesUrl}>Manage slots <Icon name="trophy" /></a>
+        <a className="studio-action-secondary" href={entriesUrl}>Daily registration <Icon name="trophy" /></a>
       </div>
       </div>
       <div className="studio-columns">
@@ -794,7 +793,7 @@ function ScrimRecurrenceControls({ token, event, onUpdated }: { token: string; e
         <span className={`studio-series-state is-${recurring.state}`}><strong><i />{recurring.state === "active" ? "Every week" : recurring.state === "paused" ? "Paused" : "Ended"}</strong><small>{recurring.state === "ended" ? "Results retained" : recurring.state === "active" ? "Prepared Mondays" : "No end date"}</small></span>
       </div>
       {recurring.state !== "ended" && <details className="manage-workspace-series-settings"><summary>Manage weekly schedule <Icon name="chevron" /></summary><div>
-        <p>Upcoming weekends are prepared every Monday. Clan slots carry forward, and each week has its own results.</p>
+        <p>Upcoming weekends are prepared every Monday. Teams register their slot and starters for each day, and each week has its own results.</p>
         <label>Reason <span>Optional, visible to players</span><input maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Taking a break this weekend" /></label>
         <div className="manage-workspace-series-actions">
           {recurring.state === "active" && !hasResults && <button type="button" disabled={busy} onClick={() => change(event.skipped_at ? "restore" : "skip")}>{event.skipped_at ? "Play this week" : "Skip this week"}</button>}
@@ -811,15 +810,19 @@ function ScrimRecurrenceControls({ token, event, onUpdated }: { token: string; e
 }
 function EventSquadsOverview({ event }: { token: string; event: ManageEvent }) {
   const assigned = event.squads ?? [];
-  const entriesUrl = `/manage/competitions/${encodeURIComponent(event.id)}/entries`;
+  const entriesUrl = "/manage/register";
   return <section className="studio-card studio-squads" aria-labelledby="competition-slots-heading">
-    <header className="studio-card-head"><div><span className="studio-section-icon" aria-hidden="true"><Icon name="trophy" /></span><h2 id="competition-slots-heading">Clan slots</h2></div><a href={entriesUrl}>Manage <Icon name="arrow" /></a></header>
-    <div className="studio-lineup">{assigned.length ? <ul>{assigned.map((entry) => <li key={entry.id}><span className="studio-slot"><small>Slot</small><b>{entry.slot_number ?? "—"}</b></span><strong>{entry.clan}</strong></li>)}</ul> : <p className="studio-empty">No slots assigned yet. Open Manage to assign a clan.</p>}</div>
+    <header className="studio-card-head"><div><span className="studio-section-icon" aria-hidden="true"><Icon name="trophy" /></span><h2 id="competition-slots-heading">Registered teams</h2></div><a href={entriesUrl}>Registration <Icon name="arrow" /></a></header>
+    <div className="studio-lineup">{assigned.length ? <ul>{assigned.map((entry) => <li key={entry.id}><span className="studio-slot"><small>Slot</small><b>{entry.slot_number ?? "—"}</b></span><strong>{entry.clan}</strong></li>)}</ul> : <p className="studio-empty">Nobody has registered yet. Teams pick their slot on the Register page.</p>}</div>
     <div className="studio-capacity"><div className="studio-capacity-note"><span><strong>{Math.max(0, event.squad_capacity - assigned.length)}</strong> slots available</span><span>{assigned.length} / {event.squad_capacity} filled</span></div><progress aria-label="Assigned competition slots" value={assigned.length} max={Math.max(1, event.squad_capacity)} /></div>
   </section>;
 }
-function EventEntries({ token, event }: { token: string; event: ManageEvent }) {
-  return <SlotManager token={token} event={event} />;
+function EventEntries(_props: { token: string; event: ManageEvent }) {
+  return <section className="studio-card" aria-labelledby="daily-registration-heading">
+    <header className="studio-card-head"><div><span className="studio-section-icon" aria-hidden="true"><Icon name="trophy" /></span><h2 id="daily-registration-heading">Slots are picked every day</h2></div></header>
+    <p className="studio-empty">Permanent slots are retired. Each team opens Register, picks its slot and starting four for the day, and registration locks 30 minutes before the first game. You can register or move any team yourself from the same page.</p>
+    <a className="studio-action-secondary" href="/manage/register">Open daily registration <Icon name="arrow" /></a>
+  </section>;
 }
 function EventForm({
   token,
@@ -1121,7 +1124,7 @@ function EventForm({
                 />
               </label>
             </div>
-            {form.competition_type === "scrim" && <p className="manage-weekly-default-note">Scrims continue every week automatically until you pause or end the series. Clans keep their slots each week until an organizer changes or releases them. Results stay with their original weekend.</p>}
+            {form.competition_type === "scrim" && <p className="manage-weekly-default-note">Scrims continue every week automatically until you pause or end the series. Teams pick a slot for each day on the Register page. Results stay with their original weekend.</p>}
             <details className="manage-advanced">
               <summary>How scoring works</summary>
               <div>
