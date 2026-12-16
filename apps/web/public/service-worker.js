@@ -45,7 +45,7 @@ self.addEventListener("push", (event) => {
   const targetUrl = target.origin === self.location.origin ? target.href : self.location.origin;
   event.waitUntil(self.registration.showNotification(data.title, {
     body: data.body, icon: "/favicon-192.png", badge: "/favicon-48.png",
-    ...(data.tag ? { tag: data.tag } : {}), data: { url: targetUrl },
+    ...(data.tag ? { tag: data.tag } : {}), ...(data.sticky ? { requireInteraction: true, vibrate: [200, 100, 200] } : {}), data: { url: targetUrl },
   }));
 });
 

@@ -685,3 +685,13 @@ export type PublicLobby = {
   games: { id: Id; index: number; starts_at: string; map: string; has_results: boolean }[];
   slots: { slot: number; team: string | null; team_slug: string | null }[];
 };
+
+export type RoomItem = {
+  match_id: Id;
+  date: string;
+  game: number;
+  map: string;
+  event: string;
+  room: { code: string; password: string | null; note: string | null; sent_at: string | null; sent_to: number } | null;
+  can_edit: boolean;
+};

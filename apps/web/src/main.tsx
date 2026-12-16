@@ -8,7 +8,7 @@ import DirectoryManager from "./DirectoryManager";
 import OrganizerManager from "./OrganizerManager";
 import ClanMonthlyReport from "./ClanMonthlyReport";
 import CompetitionCheckIn from "./CompetitionCheckIn";
-import PwaInstallPrompt from "./PwaInstallPrompt";
+import NotifyBanner from "./NotifyBanner";
 import { AppUpdateNotice, startAppUpdates } from "./AppUpdates";
 import ResultManager from "./ResultManager";
 import CaptainInvite from "./CaptainInvite";
@@ -40,7 +40,6 @@ import "./public-match.css";
 import "./rankings-page.css";
 import "./public-people-pages.css";
 import { applyPageSeo } from "./seo";
-import "./pwa-install.css";
 import "./workspace-theme.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
@@ -145,7 +144,7 @@ function renderRoute() {
     <React.StrictMode>
       <React.Fragment key={`${window.location.pathname}${window.location.search}`}>
         {page}
-        <PwaInstallPrompt />
+        <NotifyBanner />
       </React.Fragment>
       <AppUpdateNotice />
     </React.StrictMode>,

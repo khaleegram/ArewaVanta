@@ -25,7 +25,7 @@
 @page check-in { size:A4 portrait; margin:0; }
 @media print {
   body:has(.check-in-page), body:has(.check-in-page) .manage-page.studio-shell { min-height:0 !important; margin:0 !important; padding:0 !important; background:#fff !important; }
-  body:has(.check-in-page) :is(.manage-header,.manage-bar,.skip-link,.pwa-install-card,.pwa-ios-banner,.app-update-notice),
+  body:has(.check-in-page) :is(.manage-header,.manage-bar,.skip-link,.nb,.app-update-notice),
   .check-in-toolbar,.check-in-intro,.check-in-controls,.check-in-page > .manage-error { display:none !important; }
   body:has(.check-in-page) .manage-page.studio-shell .manage-main { width:100% !important; max-width:none !important; margin:0 !important; padding:0 !important; }
   .check-in-page { page:check-in; width:210mm; height:297mm; }

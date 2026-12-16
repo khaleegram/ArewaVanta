@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['event_day_id', 'match_index', 'map_code', 'map_label', 'scoring_rule_version_id', 'rules_snapshot', 'result_status'])]
@@ -47,5 +48,10 @@ class CompetitionMatch extends Model
     public function resultRecords(): HasMany
     {
         return $this->hasMany(MatchResult::class, 'match_id')->orderBy('revision_number');
+    }
+
+    public function room(): HasOne
+    {
+        return $this->hasOne(MatchRoom::class, 'match_id');
     }
 }

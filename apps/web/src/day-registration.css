@@ -37,3 +37,29 @@
 .dr-share { width: 100%; min-height: 44px; margin: 10px 0 4px; border: 1px solid #25d366; border-radius: 12px; background: #0b2a18; color: #6df0a0; font: inherit; font-weight: 700; }
 
 .dr-share { width: 100%; min-height: 44px; margin: 10px 0 4px; border: 1px solid #25d366; border-radius: 12px; background: #0b2a18; color: #6df0a0; font: inherit; font-weight: 700; }
+
+.rc { margin: 18px 0; padding: 16px; border-radius: 22px; background: #13221a; color: #fff; }
+.rc h2 { margin: 0; font: 800 20px Manrope, sans-serif; letter-spacing: -.03em; }
+.rc-help { margin: 4px 0 12px; color: #b7c7bd; font-size: 13px; line-height: 1.45; }
+.rc-list { display: grid; gap: 10px; }
+.rc-card { padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, .08); }
+.rc-card header { display: flex; align-items: center; gap: 8px; }
+.rc-card header b { padding: 3px 9px; border-radius: 8px; background: #e0452f; font: 700 14px "Barlow Condensed", sans-serif; letter-spacing: .08em; }
+.rc-card header span { color: #b7c7bd; font-size: 13px; }
+.rc-card header em { margin-left: auto; color: #8fe0b3; font: 700 12px Manrope, sans-serif; font-style: normal; }
+.rc-code { margin: 10px 0 0; font: 700 40px/1 "Barlow Condensed", sans-serif; letter-spacing: .06em; word-break: break-all; }
+.rc-pass { margin: 6px 0 0; color: #d6efe1; }
+.rc-fields { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rc-fields label { display: grid; gap: 4px; font: 700 12px Manrope, sans-serif; color: #b7c7bd; }
+.rc-fields .rc-wide { grid-column: 1 / -1; }
+.rc-fields input { min-height: 46px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 12px; background: rgba(255, 255, 255, .08); color: #fff; font: 700 16px Manrope, sans-serif; }
+.rc-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; min-height: 36px; color: #d6efe1; font-size: 13px; }
+.rc-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.rc-send { flex: 1 1 180px; min-height: 48px; border: 0; border-radius: 14px; background: #fff; color: #13221a; font: 800 15px Manrope, sans-serif; }
+.rc-ghost, .rc-copy { min-height: 48px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 14px; background: none; color: #fff; font: 700 14px Manrope, sans-serif; }
+.rc-copy { margin-top: 12px; width: 100%; }
+.rc-del { color: #ffb4a6; }
+.rc button[disabled] { opacity: .5; }
+.rc-note { margin: 8px 0 0; color: #b7c7bd; font-size: 12.5px; }
+.rc-ok { margin: 8px 0 0; color: #8fe0b3; font-size: 13px; }
+.rc-err { margin: 8px 0 0; color: #ffb4a6; font-size: 13px; }

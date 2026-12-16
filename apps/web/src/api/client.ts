@@ -36,6 +36,7 @@ import type {
   PublicClan,
   PublicTeam,
   PublicLobby,
+  RoomItem,
   PublicSquad,
   PublicPlayer,
   PublicMatchResult,
@@ -262,6 +263,18 @@ export const api = {
     >("/manage/activity", { token, signal }),
   markActivityRead: (token: string) =>
     request<void>("/manage/activity/read", { token, method: "POST" }),
+  pushConfig: (signal?: AbortSignal) =>
+    request<ApiData<{ public_key: string | null }>>("/push/config", { signal }),
+  pushSubscribe: (body: unknown, token?: string | null) =>
+    request<ApiData<{ subscribed: boolean }>>("/push/subscriptions", { method: "POST", body, ...(token ? { token } : {}) }),
+  pushUnsubscribe: (endpoint: string) =>
+    request<void>("/push/subscriptions", { method: "DELETE", body: { endpoint } }),
+  rooms: (token: string, signal?: AbortSignal) =>
+    request<ApiData<RoomItem[]>>("/manage/rooms", { token, signal }),
+  roomSave: (token: string, matchId: string, body: { code: string; password: string; note: string; notify: boolean; every_captain: boolean }) =>
+    request<ApiData<{ code: string; sent: { captains: number; others: number; captain_devices: number; other_devices: number } | null }>>(`/manage/rooms/matches/${key(matchId)}`, { token, method: "PUT", body }),
+  roomDelete: (token: string, matchId: string) =>
+    request<void>(`/manage/rooms/matches/${key(matchId)}`, { token, method: "DELETE" }),
   subscribePush: (token: string, body: unknown) =>
     request<{ message: string }>("/manage/push-subscriptions", {
       token,

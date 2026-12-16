@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api/client";
 import type { RegistrationData, RegistrationDay, RegistrationTeam } from "./registrationTypes";
 import { Shell, SignIn, type Session } from "./CompetitionManager";
+import RoomCodes from "./RoomCodes";
 import { clearStoredToken, getStoredToken } from "./authStorage";
 import { disableAdminPush } from "./AdminAlerts";
 import "./day-registration.css";
@@ -81,6 +82,7 @@ function Desk({ token }: { token: string }) {
 
   return <div className="dr-page">
     <header><h1>Register for the day</h1><p>Pick your slot and your starters. Slots are first come, first served and reset every week.</p></header>
+    <RoomCodes token={token} />
     <nav className="dr-days" aria-label="Day">{days.map((d) => {
       const closed = !d.open || new Date(d.closes_at).getTime() <= now;
       const done = team ? registeredIn.get(d.day.id)?.has(team.id) : false;

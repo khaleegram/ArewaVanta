@@ -1,0 +1,19 @@
+.nb { position: fixed; z-index: 1300; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; padding: 14px 14px 14px; border-radius: 20px; background: #13221a; color: #fff; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 18px 44px -12px rgba(0, 0, 0, .55); font-family: Manrope, system-ui, sans-serif; }
+body:has(.site-tabs) .nb { bottom: calc(92px + env(safe-area-inset-bottom)); }
+.nb-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border: 0; background: none; color: #b7c7bd; font-size: 24px; line-height: 1; cursor: pointer; }
+.nb-head { display: flex; gap: 12px; align-items: flex-start; padding-right: 30px; }
+.nb-bell { flex: 0 0 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #e0452f; font-size: 20px; }
+.nb-head strong { display: block; font-size: 15px; font-weight: 800; letter-spacing: -.02em; }
+.nb-head p { margin: 3px 0 0; color: #b7c7bd; font-size: 13px; line-height: 1.45; }
+.nb-actions { margin-top: 12px; display: flex; gap: 8px; }
+.nb-go, .nb-alt { min-height: 46px; padding: 0 16px; border-radius: 14px; border: 0; font: 800 14.5px Manrope, sans-serif; cursor: pointer; }
+.nb-go { flex: 1; background: #fff; color: #13221a; }
+.nb-alt { margin-top: 0; background: rgba(255, 255, 255, .12); color: #fff; }
+.nb-blocked .nb-alt { margin-top: 12px; }
+.nb-go[disabled] { opacity: .65; }
+.nb-steps { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.nb-steps li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .08); font-size: 13.5px; line-height: 1.35; }
+.nb-steps li span { flex: 0 0 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #e0452f; font: 800 12px Manrope, sans-serif; }
+.nb-steps svg { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.nb-error { margin: 10px 0 0; color: #ffb4a6; font-size: 13px; }
+@media (min-width: 900px) { .nb { left: auto; right: 20px; margin: 0; bottom: 20px; } body:has(.site-tabs) .nb { bottom: 20px; } }

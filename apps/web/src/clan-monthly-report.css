@@ -131,7 +131,7 @@
 @page monthly-report { size:A4 portrait; margin:12mm; }
 @media print {
  body:has(.monthly-page), body:has(.monthly-page) .manage-page { min-height:auto; background:white !important; color:black; }
- body:has(.monthly-page) .manage-header, body:has(.monthly-page) .manage-bar, body:has(.monthly-page) .skip-link, body:has(.monthly-page) .pwa-install-card, body:has(.monthly-page) .pwa-ios-banner { display:none !important; }
+ body:has(.monthly-page) .manage-header, body:has(.monthly-page) .manage-bar, body:has(.monthly-page) .skip-link, body:has(.monthly-page) .nb { display:none !important; }
  body:has(.monthly-page) .manage-main { width:auto; max-width:none; margin:0; padding:0; }
  .monthly-page { page:monthly-report; font-size:9pt; padding:0; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
  .monthly-toolbar, .monthly-controls, .monthly-tabs, .monthly-export, .monthly-edit-result { display:none !important; }

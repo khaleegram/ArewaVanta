@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\Manage\OrganizationController;
 use App\Http\Controllers\Api\V1\Manage\OrganizerAssistantController;
 use App\Http\Controllers\Api\V1\Manage\PeopleController;
 use App\Http\Controllers\Api\V1\Manage\PlayerWarningController;
+use App\Http\Controllers\Api\V1\Manage\RoomController;
 use App\Http\Controllers\Api\V1\Manage\ScoringPresetController as ManageScoringPresetController;
 use App\Http\Controllers\Api\V1\Manage\SeasonController;
 use App\Http\Controllers\Api\V1\Manage\StoreCompetitionTemplateController;
@@ -44,6 +45,7 @@ use App\Http\Controllers\Api\V1\Public\MatchResultsController;
 use App\Http\Controllers\Api\V1\Public\OrganizationController as PublicOrganizationController;
 use App\Http\Controllers\Api\V1\Public\PlayerController;
 use App\Http\Controllers\Api\V1\Public\PlayerRankingsController;
+use App\Http\Controllers\Api\V1\Public\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\Public\ScoringPresetController;
 use App\Http\Controllers\Api\V1\Public\SeasonStandingsController;
 use App\Http\Controllers\Api\V1\Public\SeriesStandingsController;
@@ -93,6 +95,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/seasons/{season}/standings', SeasonStandingsController::class)->name('api.v1.seasons.standings');
         Route::get('/series/{series}/standings', SeriesStandingsController::class)->name('api.v1.series.standings');
     });
+    Route::get('/push/config', [PushSubscriptionController::class, 'config'])->name('api.v1.push.config');
+    Route::post('/push/subscriptions', [PushSubscriptionController::class, 'subscribe'])->middleware('throttle:20,1')->name('api.v1.push.subscribe');
+    Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('api.v1.push.unsubscribe');
     Route::get('/lobby', LobbyController::class)
         ->middleware('throttle:public-search')
         ->name('api.v1.lobby');
@@ -119,6 +124,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/events/{event}/intake/memory', [IntakeController::class, 'memory'])->name('intake.memory');
         Route::delete('/events/{event}/intake/aliases/{alias}', [IntakeController::class, 'forget'])->name('intake.aliases.destroy');
         Route::put('/events/{event}/intake/rulings', [IntakeController::class, 'rule'])->name('intake.rulings');
+        Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
+        Route::put('/rooms/matches/{match}', [RoomController::class, 'update'])->middleware('throttle:20,1')->name('rooms.update');
+        Route::delete('/rooms/matches/{match}', [RoomController::class, 'destroy'])->name('rooms.destroy');
         Route::get('/registration', [DayRegistrationController::class, 'index'])->name('registration.index');
         Route::post('/registration/days/{day}', [DayRegistrationController::class, 'store'])->middleware('throttle:60,1')->name('registration.store');
         Route::delete('/registration/days/{day}/squads/{squad}', [DayRegistrationController::class, 'destroy'])->name('registration.destroy');
