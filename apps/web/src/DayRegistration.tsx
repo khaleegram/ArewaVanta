@@ -51,6 +51,16 @@ function Desk({ token }: { token: string }) {
     catch (e) { setError(explain(e)); void load(); }
     finally { setBusy(false); }
   }
+  async function shareLineup() {
+    if (!day) return;
+    const date = new Date(`${day.day.date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
+    const lines = day.slots.filter((s) => s.registration).map((s) => `${s.slot}. ${s.registration!.team}${s.registration!.starters?.length ? ` — ${s.registration!.starters.map((p) => p.ign).join(", ")}` : ""}`);
+    const text = `*${date} · ${day.day.event}*\n${day.registered} teams registered\n\n${lines.join("\n")}\n\nRegister at arewavanta.com/register`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); setNotice("Lineup copied. Paste it in WhatsApp."); }
+    } catch { /* share cancelled */ }
+  }
   async function cancel() {
     if (!day || !team || busy) return;
     setBusy(true); setError(""); setNotice("");
@@ -103,6 +113,7 @@ function Desk({ token }: { token: string }) {
     {day.can_override && day.unregistered && <details className="dr-board"><summary>Organizer board · {day.registered} registered · {day.unregistered.length} not yet</summary>
       <h3>Registered</h3><ul>{day.slots.filter((s) => s.registration).map((s) => <li key={s.slot}><b>{s.slot}</b> {s.registration!.team}<small>{s.registration!.starters?.length ? s.registration!.starters.map((p) => p.ign).join(", ") : "no starters named"}</small></li>)}</ul>
       <h3>Not registered</h3><ul>{day.unregistered.map((t) => <li key={t.id}><button type="button" className="dr-linkish" onClick={() => { setTeamId(t.id); localStorage.setItem("register-team", t.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t.name}</button><small>{t.owner ?? "no owner"}</small></li>)}</ul>
+      <button type="button" className="dr-share" onClick={() => void shareLineup()}>Share lineup for WhatsApp</button>
       <p className="dr-note">To register a team for someone, pick it in the Team box above (admins see every team).</p></details>}
 
     <div className="dr-bar">

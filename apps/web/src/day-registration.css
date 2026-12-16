@@ -33,3 +33,7 @@
   body:has(.dr-page) .studio-shell .manage-nav a { min-height: 44px; flex: 0 0 auto; }
   body:has(.dr-page) .studio-shell .manage-bar .manage-wrap > span { display: none; }
 }
+
+.dr-share { width: 100%; min-height: 44px; margin: 10px 0 4px; border: 1px solid #25d366; border-radius: 12px; background: #0b2a18; color: #6df0a0; font: inherit; font-weight: 700; }
+
+.dr-share { width: 100%; min-height: 44px; margin: 10px 0 4px; border: 1px solid #25d366; border-radius: 12px; background: #0b2a18; color: #6df0a0; font: inherit; font-weight: 700; }

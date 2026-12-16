@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Competition\Investigator\InvestigatorState;
+use App\Domain\Competition\Investigator\InvestigatorTools;
 use App\Enums\Role;
 use App\Enums\RoleScope;
 use App\Models\EventDay;
@@ -110,5 +112,22 @@ final class DayRegistrationTest extends TestCase
         $this->assertSame(1, EventSquad::query()->where('squad_id', $kano->id)->count());
         $this->artisan('registration:wipe-upcoming --apply')->assertSuccessful();
         $this->assertSame(0, EventSquad::query()->where('squad_id', $kano->id)->count());
+    }
+
+    public function test_the_investigator_can_read_a_days_registrations_and_a_teams_no_shows(): void
+    {
+        [, $day, $kano, , $kanoCaptain] = $this->setUpDay();
+        $grb = Player::query()->where('current_ign', 'GrBtness')->firstOrFail();
+        $this->register($kanoCaptain, $day, $kano, 3, [$grb->id])->assertOk();
+        $tools = app(InvestigatorTools::class);
+        $state = new InvestigatorState;
+
+        $report = $tools->run('registration_report', ['date' => $day->event_date->toDateString()], null, $state);
+        $this->assertSame(3, $report['data']['registered'][0]['slot']);
+        $this->assertContains('GrBtness', $report['data']['registered'][0]['starters']);
+        $this->assertContains('Sokoto Storm', $report['data']['not_registered']);
+
+        $team = $tools->run('registration_report', ['squad_id' => $kano->id], null, $state);
+        $this->assertTrue($team['data']['registrations'][0]['no_show']);
     }
 }

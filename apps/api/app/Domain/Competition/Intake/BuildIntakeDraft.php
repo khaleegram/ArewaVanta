@@ -77,6 +77,13 @@ final class BuildIntakeDraft
             if ($penalise && $entry !== null) {
                 $row['penalty'] = ['points' => 0, 'reason' => 'Played out of its slot'];
             }
+            $lineup = $entry['starters'] ?? [];
+            if ($lineup !== []) {
+                $extra = array_values(array_unique(array_map(fn (array $p): string => (string) ($p['ign'] ?? $p['printed']), array_filter($players, fn (array $p): bool => $p['player_id'] !== null && ! in_array($p['player_id'], $lineup, true)))));
+                if ($extra !== []) {
+                    $rowIssues[] = IntakeIssue::make(IntakeIssue::INFO, 'not_registered', $label.' ('.$entry['name'].') played '.implode(', ', $extra).', who '.(count($extra) === 1 ? 'was' : 'were').' not in that day\'s registered starters.', ['slot' => $team['slot'], 'players' => $extra]);
+                }
+            }
             foreach ($players as $player) {
                 if ($player['create']) {
                     $createNames[] = $player['printed'];

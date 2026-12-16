@@ -9,4 +9,6 @@ return [
     'slot_capacity' => 25,
     /** Starting players a team registers for a day. Everyone else in the pool counts as a sub. */
     'starters' => 4,
+    /** Reminder emails to owners of teams that have not registered for today. Off until switched on. */
+    'reminders_enabled' => (bool) env('SCRIMS_REMINDERS', false),
 ];

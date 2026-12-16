@@ -12,3 +12,8 @@ Schedule::command('competitions:generate-weeks')
     ->weeklyOn(1, '00:05')
     ->timezone('Africa/Lagos')
     ->withoutOverlapping();
+
+Schedule::command('registration:remind --apply')
+    ->dailyAt('18:00')
+    ->timezone('Africa/Lagos')
+    ->withoutOverlapping();

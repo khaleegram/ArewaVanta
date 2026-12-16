@@ -3,6 +3,7 @@
 namespace App\Domain\Competition\Intake;
 
 use App\Models\CompetitionMatch;
+use App\Models\DayRegistration;
 use App\Models\Player;
 use App\Models\Squad;
 use Carbon\CarbonInterface;
@@ -14,7 +15,7 @@ use Carbon\CarbonInterface;
 final class IntakeSheet
 {
     /**
-     * @return array{match_id: string, date: string, game: int, squad_size: int, slots: array<int, array{squad_id: string, name: string, clan_id: ?string, clan: ?string, expected: bool, context: list<string>}>, saved: array<int, int>}
+     * @return array{match_id: string, date: string, game: int, squad_size: int, slots: array<int, array{squad_id: string, name: string, clan_id: ?string, clan: ?string, expected: bool, context: list<string>, starters: list<string>}>, saved: array<int, int>}
      */
     public function forMatch(CompetitionMatch $match, bool $withOwnResults = true): array
     {
@@ -45,6 +46,9 @@ final class IntakeSheet
         $clanIds = $squads->pluck('clan_id')->unique()->all();
         $clanPlayers = Player::query()->where('status', 'active')->whereIn('clan_id', $clanIds)->get(['id', 'clan_id'])->groupBy('clan_id');
 
+        $starters = DayRegistration::query()->with('starters')->where('event_day_id', $match->event_day_id)->get()
+            ->mapWithKeys(fn (DayRegistration $r): array => [$r->squad_id => $r->starters->pluck('player_id')->map(fn ($id): string => (string) $id)->all()]);
+
         $slots = [];
         foreach ($slotOf as $squadId => $info) {
             $squad = $squads->get($squadId);
@@ -53,8 +57,8 @@ final class IntakeSheet
             }
             $slots[$info['slot']] = [
                 'squad_id' => $squadId, 'name' => $squad->name, 'clan_id' => $squad->clan_id, 'clan' => $squad->clan?->name,
-                'expected' => $info['expected'],
-                'context' => array_values(array_unique([...($clanPlayers->get($squad->clan_id, collect())->pluck('id')->all()), ...($history[$squadId] ?? [])])),
+                'expected' => $info['expected'], 'starters' => $starters->get($squadId, []),
+                'context' => array_values(array_unique([...$starters->get($squadId, []), ...($clanPlayers->get($squad->clan_id, collect())->pluck('id')->all()), ...($history[$squadId] ?? [])])),
             ];
         }
         ksort($slots);

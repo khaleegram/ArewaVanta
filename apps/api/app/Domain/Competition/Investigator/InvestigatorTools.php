@@ -6,6 +6,8 @@ use App\Domain\Competition\BuildEventStandings;
 use App\Domain\Competition\PlayerNameSearch;
 use App\Models\AuditLog;
 use App\Models\CompetitionEvent;
+use App\Models\DayRegistration;
+use App\Models\EventDay;
 use App\Models\Player;
 use App\Models\PlayerAlias;
 use App\Models\Squad;
@@ -39,6 +41,7 @@ final class InvestigatorTools
             $fn('match_report', 'One whole game: every team that was recorded with placement, kills, points and players.', ['date' => $str('YYYY-MM-DD'), 'game' => ['type' => 'integer', 'description' => 'Game number that day'], 'event_id' => $str('Optional competition id')], ['date', 'game']),
             $fn('standings', 'The current standings of a competition.', ['event_id' => $str('Optional competition id'), 'limit' => ['type' => 'integer', 'description' => 'How many rows, default 15']]),
             $fn('history', 'Who saved or changed results for a game, and when (revisions and audit log). Use to trace how a number got there.', ['match_id' => $str('Match id from another report')], ['match_id']),
+            $fn('registration_report', 'Daily registration. With a date: which teams registered that day, their slot and starting four, and which active teams did not register. With a squad_id: that team’s last registration days, the slot and starters it picked, and no-shows (registered but no result saved for it that day).', ['date' => $str('YYYY-MM-DD, for a day report'), 'squad_id' => $str('Squad id, for one team’s history')]),
             $fn('propose_action', 'Propose a fix for the organizer to confirm with one tap. Never claims it was done. Kinds: merge_players {source_id,target_id} merges a duplicate profile into the real one; add_alias {player_id,alias} makes a printed name always mean that player.', ['kind' => ['type' => 'string', 'enum' => ['merge_players', 'add_alias']], 'source_id' => $str('merge_players: the duplicate profile'), 'target_id' => $str('merge_players: the profile to keep'), 'player_id' => $str('add_alias: the player'), 'alias' => $str('add_alias: the printed name'), 'summary' => $str('One sentence the organizer reads before confirming')], ['kind', 'summary']),
         ];
     }
@@ -59,6 +62,7 @@ final class InvestigatorTools
             'match_report' => $this->matchReport((string) ($args['date'] ?? ''), (int) ($args['game'] ?? 0), $eventId),
             'standings' => $this->standingsFor($eventId, (int) ($args['limit'] ?? 15)),
             'history' => $this->history((string) ($args['match_id'] ?? '')),
+            'registration_report' => $this->registrationReport((string) ($args['date'] ?? ''), (string) ($args['squad_id'] ?? '')),
             'propose_action' => $this->propose($args, $state),
             default => ['data' => ['error' => 'Unknown tool.'], 'card' => null, 'label' => 'Unknown step'],
         };
@@ -297,6 +301,51 @@ final class InvestigatorTools
 
         return ['data' => ['proposed' => true, 'note' => 'Shown to the organizer with a Confirm button. Do not say it is done.'], 'label' => 'Prepared a fix to confirm', 'card' => [
             'type' => 'action', 'id' => $id, 'kind' => $kind, 'summary' => mb_substr((string) ($args['summary'] ?? ''), 0, 300), 'params' => $params, 'status' => 'pending',
+        ]];
+    }
+
+    /** @return array{data: mixed, card: array<string, mixed>|null, label: string} */
+    private function registrationReport(string $date, string $squadId): array
+    {
+        if ($squadId !== '') {
+            $squad = Squad::query()->find($squadId);
+            if ($squad === null) {
+                return ['data' => ['error' => 'No squad with that id. Use find_squads first.'], 'card' => null, 'label' => 'Registration'];
+            }
+            $regs = DayRegistration::query()->with(['day:id,event_date', 'starters.player:id,current_ign'])->where('squad_id', $squad->id)->get()->sortByDesc(fn ($r) => $r->day->event_date)->take(14);
+            $played = DB::table('match_squad_results as sr')->join('match_result_revisions as rv', 'rv.id', '=', 'sr.revision_id')->join('matches', 'matches.id', '=', 'rv.match_id')
+                ->whereColumn('matches.current_published_revision_id', 'rv.id')->where('sr.squad_id', $squad->id)->selectRaw('matches.event_day_id as day_id, count(*) as games')->groupBy('matches.event_day_id')->pluck('games', 'day_id');
+            $rows = [];
+            $data = [];
+            foreach ($regs as $r) {
+                $games = (int) ($played[$r->event_day_id] ?? 0);
+                $names = $r->starters->map(fn ($p): string => (string) $p->player?->current_ign)->all();
+                $data[] = ['date' => $r->day->event_date->toDateString(), 'slot' => $r->slot_number, 'starters' => $names, 'games_with_results' => $games, 'no_show' => $games === 0];
+                $rows[] = [date('D j M', strtotime($r->day->event_date->toDateString())), $r->slot_number, implode(', ', $names), $games === 0 ? 'no result saved' : "{$games} games"];
+            }
+
+            return ['data' => ['squad' => $squad->name, 'registrations' => $data], 'label' => "Opened {$squad->name}'s registrations", 'card' => $rows === [] ? null : [
+                'type' => 'table', 'title' => "{$squad->name} · registrations", 'columns' => ['Day', 'Slot', 'Starters', 'Played'], 'rows' => $rows, 'notes' => [],
+            ]];
+        }
+        $days = EventDay::query()->with('event:id,title')->whereDate('event_date', $date)->get();
+        if ($date === '' || $days->isEmpty()) {
+            return ['data' => ['error' => "No competition day on {$date}."], 'card' => null, 'label' => 'Registration'];
+        }
+        $rows = [];
+        $data = [];
+        $registeredIds = [];
+        foreach (DayRegistration::query()->with(['squad:id,name', 'starters.player:id,current_ign'])->whereIn('event_day_id', $days->pluck('id'))->orderBy('slot_number')->get() as $r) {
+            $names = $r->starters->map(fn ($p): string => (string) $p->player?->current_ign)->all();
+            $registeredIds[] = $r->squad_id;
+            $data[] = ['slot' => $r->slot_number, 'team' => $r->squad->name, 'squad_id' => $r->squad_id, 'starters' => $names];
+            $rows[] = [$r->slot_number, $r->squad->name, implode(', ', $names)];
+        }
+        $missing = Squad::query()->where('status', 'active')->whereNotIn('id', $registeredIds)->orderBy('name')->pluck('name')->all();
+
+        return ['data' => ['date' => $date, 'registered' => $data, 'not_registered' => $missing], 'label' => 'Opened registrations for '.date('D j M', strtotime($date)), 'card' => $rows === [] ? null : [
+            'type' => 'table', 'title' => date('D j M', strtotime($date)).' · '.count($rows).' registered', 'columns' => ['Slot', 'Team', 'Starters'], 'rows' => $rows,
+            'notes' => $missing === [] ? [] : [count($missing).' active teams have not registered: '.implode(', ', array_slice($missing, 0, 12)).(count($missing) > 12 ? '…' : '')],
         ]];
     }
 
