@@ -1,148 +1,130 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api/client";
 import { allPublicEvents } from "./api/events";
-import type { Standings, EventSummary, PublicEvent } from "./api/types";
-import {
-  competitionTypeLabel,
-  formatDate,
-  formatDateRange,
-  gamesWithResults,
-  squadIdentity,
-  timezoneLabel,
-} from "./presentation";
-import { Brand, Icon } from "./ui";
+import type { EventSummary, PlayerRanking, PublicLobby, Standings } from "./api/types";
 import { pageMetadata, usePageSeo } from "./seo";
+import { SiteFooter, SiteHeader, SiteIcon, SiteTabs } from "./SiteChrome";
+import "./home-evolved.css";
 
-type Load<T> =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; data: T };
-const errorText = (error: unknown) =>
-  error instanceof ApiError
-    ? error.message
-    : "Something went wrong. Please try again.";
-function localToday(timezone: string) {
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date());
-    const value = (type: string) =>
-      parts.find((part) => part.type === type)?.value;
-    return `${value("year")}-${value("month")}-${value("day")}`;
-  } catch {
-    return localToday("Africa/Lagos");
-  }
+type Load<T> = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: T };
+const errorText = (error: unknown) => (error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
+
+function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, key: string): [Load<T>, () => void] {
+  const [state, setState] = useState<Load<T>>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ status: "loading" });
+    load(controller.signal)
+      .then((data) => { if (!controller.signal.aborted) setState({ status: "ready", data }); })
+      .catch((error) => { if (!controller.signal.aborted) setState({ status: "error", message: errorText(error) }); });
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, attempt]);
+  return [state, () => setAttempt((n) => n + 1)];
 }
-function selectNext(events: EventSummary[]) {
-  return [...events]
-    .filter(
-      (event) =>
-        !event.skipped_at && event.start_date &&
-        (event.end_date ?? event.start_date) >= localToday(event.timezone),
-    )
-    .sort(
-      (a, b) =>
-        a.start_date!.localeCompare(b.start_date!) ||
-        a.title.localeCompare(b.title),
-    )[0];
-}
-function selectLatestScored(events: EventSummary[]) {
+
+function latestScored(events: EventSummary[]) {
   return [...events]
     .filter((event) => event.scored_match_count > 0)
-    .sort(
-      (a, b) =>
-        (b.end_date ?? b.start_date ?? "").localeCompare(
-          a.end_date ?? a.start_date ?? "",
-        ) || b.id.localeCompare(a.id),
-    )[0];
+    .sort((a, b) => (b.end_date ?? b.start_date ?? "").localeCompare(a.end_date ?? a.start_date ?? "") || b.id.localeCompare(a.id))[0];
 }
-function startDateBadge(date: string | null) {
-  if (!date) return null;
-  const parsed = new Date(`${date}T12:00:00`);
-  if (Number.isNaN(parsed.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-  }).formatToParts(parsed);
-  const value = (type: string) =>
-    parts.find((part) => part.type === type)?.value;
-  return {
-    day: value("day"),
-    month: value("month")?.toUpperCase(),
-  };
+
+function dayName(date: string) {
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
 }
-function StateMessage({ text, retry }: { text: string; retry?: () => void }) {
+
+function clock(iso: string, timeZone: string, short = false) {
+  const parts = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const minute = get("minute");
+  return `${get("hour")}${short && minute === "00" ? "" : `:${minute}`} ${get("dayPeriod").toUpperCase()}`;
+}
+
+function untilText(ms: number) {
+  if (ms <= 0) return "Locked";
+  const minutes = Math.floor(ms / 60000);
+  const days = Math.floor(minutes / 1440);
+  if (days >= 1) return `${days}d ${Math.floor((minutes % 1440) / 60)}h`;
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
+}
+
+/** A short tag for a lobby tile: "Northern Elites Squad 2" → "NE2". */
+function teamTag(name: string | null) {
+  if (!name) return "—";
+  const number = name.match(/(\d+)\s*$/)?.[1] ?? "";
+  const words = name.replace(/squad\s*\d*\s*$/i, "").replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  const letters = words.length >= 2 ? words[0][0] + words[1][0] : (words[0] ?? "").slice(0, 2);
+  return (letters.toUpperCase() + number).slice(0, 4) || name.slice(0, 3);
+}
+
+const STEPS = [
+  ["Register your team", "One login can run several teams. Name them anything."],
+  ["Pick a slot and your four", "Slots are first come, first served. Everyone else in your pool is a sub."],
+  ["Play. We post it.", "Placement, kills and points go live after each game, read straight from the scoreboard."],
+] as const;
+
+function Retry({ text, retry }: { text: string; retry: () => void }) {
+  return <p className="hx-empty">{text} <button type="button" onClick={retry}>Try again</button></p>;
+}
+
+function Hero({ lobby, now }: { lobby: Load<PublicLobby | null>; now: number }) {
+  if (lobby.status === "loading") {
+    return <section className="hx-hero is-loading" aria-busy="true"><div className="hx-pic" /><div className="hx-in"><h1>Loading tonight…</h1></div></section>;
+  }
+  if (lobby.status === "error" || !lobby.data) {
+    return (
+      <section className="hx-hero">
+        <div className="hx-pic" />
+        <div className="hx-in">
+          <small>Arewa CODM · Battle Royale</small>
+          <h1>Weekend scrims.<br /><span>Northern pride.</span></h1>
+          <p>The next scrim day hasn't been posted yet. Results and standings are below.</p>
+          <a className="hx-cta" href="/competitions">See all competitions <SiteIcon name="arrow" size={18} stroke={2.6} /></a>
+        </div>
+      </section>
+    );
+  }
+  const l = lobby.data;
+  const left = new Date(l.closes_at).getTime() - now;
+  const open = l.open && left > 0;
+  const taken = new Set(l.slots.map((s) => s.slot));
   return (
-    <div className="home-state" role="status">
-      <p>{text}</p>
-      {retry && (
-        <button type="button" onClick={retry}>
-          Try again <Icon name="arrow" />
-        </button>
-      )}
+    <section className="hx-hero" aria-labelledby="hx-title">
+      <div className="hx-pic"><span>{l.day.is_today ? "Tonight" : "Next"} · {dayName(l.day.date)}</span></div>
+      <div className="hx-in">
+        <small>{l.event.title}</small>
+        {open
+          ? <h1 id="hx-title">Pick your slot<br />before <span>{clock(l.closes_at, l.day.timezone, true)}.</span></h1>
+          : <h1 id="hx-title">Lobby's locked.<br /><span>Games from {clock(l.first_game_at, l.day.timezone, true)}.</span></h1>}
+        <p>
+          {open
+            ? <>{l.games.length} games from {clock(l.first_game_at, l.day.timezone)}. Register your team, choose your four, and you're in the lobby.</>
+            : <>{l.registered} teams are in. Results go live after each game.</>}
+        </p>
+        <div className="hx-facts">
+          <div><b>{l.registered}/{l.capacity}</b><span>slots taken</span></div>
+          <div><b>{open ? untilText(left) : clock(l.first_game_at, l.day.timezone, true)}</b><span>{open ? "until lock" : "first game"}</span></div>
+          <div><b>{l.games.length}</b><span>{l.games.length === 1 ? "game" : "games"}</span></div>
+        </div>
+        <div className="hx-dots" aria-hidden="true">{Array.from({ length: l.capacity }, (_, i) => <i key={i} className={taken.has(i + 1) ? "t" : ""} />)}</div>
+        {open
+          ? <a className="hx-cta" href="/register">Register your team <SiteIcon name="arrow" size={18} stroke={2.6} /></a>
+          : <a className="hx-cta" href={`/competitions/${encodeURIComponent(l.event.slug)}`}>Follow the games <SiteIcon name="arrow" size={18} stroke={2.6} /></a>}
+      </div>
+    </section>
+  );
+}
+
+function Head({ kicker, title, link }: { kicker: string; title: string; link?: { href: string; label: string } }) {
+  return (
+    <div className="hx-head">
+      <div><small>{kicker}</small><h2>{title}<span>.</span></h2></div>
+      {link && <a href={link.href}>{link.label} →</a>}
     </div>
   );
 }
-function Header() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    function close(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, []);
-  return (
-    <header className="hv-header">
-      <div className="hv-header-inner">
-        <Brand />
-        <nav
-          id="main-navigation"
-          className={`hv-nav${open ? " is-open" : ""}`}
-          aria-label="Main navigation"
-        >
-          <a
-            href="/"
-            aria-current="page"
-            onClick={() => setOpen(false)}
-          >
-            Home
-          </a>
-          <a href="/competitions" onClick={() => setOpen(false)}>
-            All competitions
-          </a>
-          <a href="/leaderboard" onClick={() => setOpen(false)}>
-            Rankings
-          </a>
-          <a href="/teams" onClick={() => setOpen(false)}>
-            Clans
-          </a>
-          <a href="/players" onClick={() => setOpen(false)}>
-            Players
-          </a>
-          <a href="/rules" onClick={() => setOpen(false)}>
-            Rules
-          </a>
-        </nav>
-        <a className="hv-header-cta" href="/leaderboard">
-          View rankings <Icon name="arrow" />
-        </a>
-        <button
-          className="hv-menu"
-          aria-label={open ? "Close navigation" : "Open navigation"}
-          aria-expanded={open}
-          aria-controls="main-navigation"
-          onClick={() => setOpen((value) => !value)}
-        >
-          <Icon name={open ? "close" : "menu"} />
-        </button>
-      </div>
-    </header>
-  );
-}
+
 export default function LiveHome() {
   usePageSeo({
     ...pageMetadata.home,
@@ -157,537 +139,115 @@ export default function LiveHome() {
       about: { "@id": "https://arewavanta.com/#organization" },
     },
   });
-  const [events, setEvents] = useState<Load<EventSummary[]>>({
-    status: "loading",
-  });
-  const [details, setDetails] = useState<Load<PublicEvent>>({
-    status: "loading",
-  });
-  const [results, setResults] = useState<Load<Standings & { contextSlug: string }>>({
-    status: "loading",
-  });
-  const [eventRetry, setEventRetry] = useState(0);
-  const [detailsRetry, setDetailsRetry] = useState(0);
-  const [resultsRetry, setResultsRetry] = useState(0);
-  const [day, setDay] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const controller = new AbortController();
-    setEvents({ status: "loading" });
-    allPublicEvents(controller.signal)
-      .then((data) => setEvents({ status: "ready", data }))
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setEvents({ status: "error", message: errorText(error) });
-      });
-    return () => controller.abort();
-  }, [eventRetry]);
-  const next = useMemo(
-    () => (events.status === "ready" ? selectNext(events.data) : undefined),
-    [events],
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const [lobby, retryLobby] = useLoad((signal) => api.lobby(signal).then((r) => r.data), "lobby");
+  const [events, retryEvents] = useLoad((signal) => allPublicEvents(signal), "events");
+  const latest = useMemo(() => (events.status === "ready" ? latestScored(events.data) : undefined), [events]);
+  const [standings, retryStandings] = useLoad<Standings | null>(
+    (signal) => !latest ? Promise.resolve(null) : (latest.series_id ? api.seriesStandings(latest.series_id, signal) : api.eventStandings(latest.slug, signal)).then((r) => r.data),
+    latest ? `${latest.slug}:${latest.series_id ?? ""}` : "none",
   );
-  const latest = useMemo(
-    () =>
-      events.status === "ready" ? selectLatestScored(events.data) : undefined,
-    [events],
-  );
-  const nextBadge = next ? startDateBadge(next.start_date) : null;
-  const nextSquadCount = next?.squad_count ?? 0;
-  useEffect(() => {
-    if (!next) return;
-    const controller = new AbortController();
-    setDay(0);
-    setDetails({ status: "loading" });
-    api
-      .event(next.slug, controller.signal)
-      .then(({ data }) => setDetails({ status: "ready", data }))
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setDetails({ status: "error", message: errorText(error) });
-      });
-    return () => controller.abort();
-  }, [next?.slug, detailsRetry]);
-  useEffect(() => {
-    if (!latest) return;
-    const controller = new AbortController();
-    setResults({ status: "loading" });
-    (latest.series_id
-      ? api.seriesStandings(latest.series_id, controller.signal)
-      : api.eventStandings(latest.slug, controller.signal)
-    )
-      .then(({ data }) => {
-        if (!controller.signal.aborted)
-          setResults({
-            status: "ready",
-            data: { ...data, contextSlug: latest.slug },
-          });
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setResults({ status: "error", message: errorText(error) });
-      });
-    return () => controller.abort();
-  }, [latest?.slug, latest?.series_id, resultsRetry]);
-  const rankingEvents =
-    events.status === "ready" && latest
-      ? events.data.filter((item) =>
-          latest.series_id
-            ? item.series_id === latest.series_id
-            : item.id === latest.id,
-        )
-      : [];
-  const rankingsPath = latest?.series_id
-    ? `/leaderboard?series=${encodeURIComponent(latest.series_id)}`
-    : "/leaderboard";
-  const days =
-    details.status === "ready" && details.data.slug === next?.slug
-      ? [...details.data.days].sort((a, b) => a.sort_order - b.sort_order)
-      : [];
-  const selected = days[day] ?? days[0];
-  const dayHasResults = !!selected?.matches.some((match) => match.has_results);
-  const rows =
-    results.status === "ready" && results.data.contextSlug === latest?.slug
-      ? results.data.standings
-          .filter((row) => row.matches_played > 0)
-          .slice(0, 5)
-      : [];
+  const [players, retryPlayers] = useLoad<PlayerRanking[]>((signal) => api.playerRankings(1, signal).then((r) => r.data), "players");
+  const rows = standings.status === "ready" && standings.data ? standings.data.standings.filter((r) => r.matches_played > 0).slice(0, 5) : [];
+  const tableHref = latest?.series_id ? `/leaderboard?series=${encodeURIComponent(latest.series_id)}` : "/leaderboard";
+  const l = lobby.status === "ready" ? lobby.data : null;
+  const open = !!l && l.open && new Date(l.closes_at).getTime() > now;
+  const bySlot = new Map((l?.slots ?? []).map((s) => [s.slot, s]));
+
   return (
-    <div className="hv-page home-live" id="home">
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <Header />
-      <main id="main">
-        <section className="home-hero" aria-labelledby="hero-title">
-          <div className="home-wrap home-hero-grid">
-            <div className="home-hero-copy">
-              <p className="home-eyebrow">
-                <span /> AREWA CODM · BATTLE ROYALE
-              </p>
-              <h1 id="hero-title">
-                Weekend scrims.
-                <br />
-                <em>Northern pride.</em>
-              </h1>
-              <p className="home-hero-description">
-                Your home for Arewa Call of Duty: Mobile (CODM) Battle Royale
-                scrims, leagues and tournaments across Nigeria.
-              </p>
-              <div className="home-hero-actions">
-                <a href="#schedule" className="home-button home-button-primary">
-                  View schedule <Icon name="arrow" />
-                </a>
-                <a href="/rules" className="home-button home-button-rules">
-                  See rules <Icon name="arrow" />
-                </a>
-                <a href="#standings" className="home-button home-button-outline">
-                  Overall standings <Icon name="arrow" />
-                </a>
-              </div>
-            </div>
-            <div className="home-hero-visual" aria-hidden="true">
-              <div className="home-hero-art" />
-              <span className="home-hero-stamp">Northern force</span>
-              <span className="home-hero-caption">
-                The north plays here<span>.</span>
-              </span>
-            </div>
-          </div>
-        </section>
-        <section
-          className="home-wrap home-event"
-          id="competition"
-          aria-labelledby="event-title"
-        >
-          <div className="home-section-heading">
-            <div className="home-heading-lockup">
-              <span className="home-section-icon is-warm" aria-hidden="true">
-                <Icon name="trophy" />
-              </span>
-              <div>
-                <p className="home-label">THE NEXT COMPETITION</p>
-                <h2 id="event-title">
-                  Up next<span>.</span>
-                </h2>
-              </div>
-            </div>
-            <a href="#schedule" className="home-link">
-              View schedule <Icon name="arrow" />
-            </a>
-          </div>
-          {events.status === "loading" && (
-            <StateMessage text="Loading competitions…" />
-          )}
-          {events.status === "error" && (
-            <StateMessage
-              text={events.message}
-              retry={() => setEventRetry((n) => n + 1)}
-            />
-          )}
-          {events.status === "ready" && !next && (
-            <StateMessage text="No upcoming competitions yet. Check back for the next scrim." />
-          )}
-          {next && (
-            <article className="home-event-card">
-              <div className="home-event-mark" aria-hidden="true">
-                {nextBadge ? (
-                  <>
-                    <strong>{nextBadge.day}</strong>
-                    <span>{nextBadge.month}</span>
-                  </>
-                ) : (
-                  <Icon name="trophy" />
-                )}
-              </div>
-              <div className="home-event-main">
-                <span className="home-event-type">
-                  {competitionTypeLabel(next.competition_type)}
-                </span>
-                <h3>
-                  <a href={`/competitions/${encodeURIComponent(next.slug)}`}>
-                    {next.title}
+    <div className="site-page hx" id="home">
+      <a className="skip-link" href="#content">Skip to content</a>
+      <SiteHeader />
+      <main id="content" className="hx-main">
+        <div className="hx-wrap"><Hero lobby={lobby} now={now} /></div>
+        {lobby.status === "error" && <div className="hx-wrap"><Retry text="Couldn't load tonight's lobby." retry={retryLobby} /></div>}
+
+        <div className="hx-grid">
+          {l && l.games.length > 0 && (
+            <section className="hx-sec" aria-label="Games">
+              <Head kicker={l.day.is_today ? "Tonight" : dayName(l.day.date)} title="The games" link={{ href: `/competitions/${encodeURIComponent(l.event.slug)}`, label: "Schedule" }} />
+              <div className="hx-card">
+                {l.games.map((game, i) => (
+                  <a key={game.id} className="hx-game" href={`/competitions/${encodeURIComponent(l.event.slug)}/games/${encodeURIComponent(game.id)}`}>
+                    <span className={`hx-thumb hx-thumb-${i % 2}`}><b>G{game.index}</b></span>
+                    <span><strong>{game.map}</strong><small>{game.has_results ? "Results are in" : i === 0 ? `Registration locks ${clock(l.closes_at, l.day.timezone)}` : `Follows G${l.games[i - 1].index}`}</small></span>
+                    <span className="hx-time">{game.has_results ? "✓" : i === 0 ? clock(l.first_game_at, l.day.timezone) : ""}</span>
                   </a>
-                </h3>
-                <p className="home-event-date">
-                  <Icon name="calendar" />
-                  {formatDateRange(next.start_date, next.end_date)}
-                </p>
-                <div className="home-event-facts">
-                  <div>
-                    <strong>{next.match_count}</strong>
-                    <span>{next.match_count === 1 ? "Game" : "Games"}</span>
-                  </div>
-                  <div>
-                    <strong>
-                      {next.scored_match_count}
-                      <span> of {next.match_count}</span>
-                    </strong>
-                    <span>Games completed</span>
-                  </div>
-                </div>
+                ))}
               </div>
-              <div className="home-event-side">
-                {next.squad_capacity ? (
-                  <div className="home-event-capacity">
-                    <div>
-                      <span>Squad slots</span>
-                      <strong>
-                        {nextSquadCount} / {next.squad_capacity}
-                      </strong>
-                    </div>
-                    <progress
-                      value={Math.min(nextSquadCount, next.squad_capacity)}
-                      max={next.squad_capacity}
-                      aria-label={`${nextSquadCount} of ${next.squad_capacity} squad slots filled`}
-                    />
-                  </div>
-                ) : null}
-                <a
-                  href={`/competitions/${encodeURIComponent(next.slug)}`}
-                  className="home-button home-button-primary"
-                >
-                  View competition <Icon name="arrow" />
-                </a>
-              </div>
-            </article>
+            </section>
           )}
-        </section>
-        <section
-          className="home-wrap home-section"
-          id="schedule"
-          aria-labelledby="schedule-title"
-        >
-          <div className="home-section-heading">
-            <div className="home-heading-lockup">
-              <span className="home-section-icon is-warm" aria-hidden="true">
-                <Icon name="calendar" />
-              </span>
-              <div>
-                <p className="home-label">DATES &amp; MAPS</p>
-                <h2 id="schedule-title">
-                  Game schedule<span>.</span>
-                </h2>
-              </div>
-            </div>
-          </div>
-          {events.status === "loading" && (
-            <StateMessage text="Loading schedule…" />
-          )}
-          {events.status === "error" && (
-            <StateMessage
-              text="The schedule is unavailable while competitions cannot be loaded."
-              retry={() => setEventRetry((n) => n + 1)}
-            />
-          )}
-          {events.status === "ready" && !next && (
-            <StateMessage text="No upcoming games have been announced." />
-          )}
-          {next &&
-            (details.status === "loading" ||
-              (details.status === "ready" &&
-                details.data.slug !== next.slug)) && (
-              <StateMessage text="Loading games…" />
-            )}
-          {next && details.status === "error" && (
-            <StateMessage
-              text={details.message}
-              retry={() => setDetailsRetry((n) => n + 1)}
-            />
-          )}
-          {next &&
-            details.status === "ready" &&
-            details.data.slug === next.slug &&
-            (days.length === 0 ? (
-              <StateMessage text="No games have been scheduled for this competition." />
-            ) : (
-              <div className="home-schedule">
-                <div
-                  className="home-days"
-                  role="group"
-                  aria-label="Competition day"
-                >
-                  {days.map((item, index) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-pressed={day === index}
-                      onClick={() => setDay(index)}
-                    >
-                      <span>{item.label}</span>
-                      <strong>{formatDate(item.date)}</strong>
-                    </button>
+
+          <section className="hx-sec" aria-label="Standings">
+            <Head kicker="Season" title="Standings" link={{ href: tableHref, label: "Full table" }} />
+            {standings.status === "error" ? <Retry text="Couldn't load the standings." retry={retryStandings} />
+              : events.status === "error" ? <Retry text="Couldn't load the standings." retry={retryEvents} />
+              : (
+                <div className="hx-card">
+                  {rows.length === 0 && <p className="hx-empty">{standings.status === "loading" || events.status === "loading" ? "Loading standings…" : "No results yet."}</p>}
+                  {rows.map((row) => (
+                    <a key={row.squad.id} className="hx-row" href={`/teams/${encodeURIComponent(row.squad.slug)}`}>
+                      <span className="hx-rank">{row.rank}</span>
+                      <span><strong>{row.squad.name}</strong><small>{row.wins} {row.wins === 1 ? "win" : "wins"} · {row.total_kills} kills · {row.matches_played} games</small></span>
+                      <span className="hx-pts">{Math.round(Number(row.total_points))}</span>
+                    </a>
                   ))}
                 </div>
-                {selected?.matches.length ? (
-                  <ol className="home-games">
-                    {selected.matches.map((match) => (
-                      <li key={match.id}>
-                        <span className="home-game-number">
-                          {String(match.match_index).padStart(2, "0")}
-                        </span>
-                        <span className="home-game-map">
-                          <small>GAME {match.match_index}</small>
-                          <strong>{match.map_label}</strong>
-                          {match.is_scoring_override && (
-                            <small>Custom scoring</small>
-                          )}
-                        </span>
-                        {match.has_results ? (
-                          <span className="home-game-status is-saved">
-                            <Icon name="check" /> Complete
-                          </span>
-                        ) : dayHasResults ? (
-                          <span className="home-game-status">Results pending</span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <StateMessage text="No games scheduled for this day." />
-                )}
-                {!dayHasResults && selected?.matches.length ? (
-                  <p className="home-schedule-note">
-                    Results will appear here after each game is played.
-                  </p>
-                ) : null}
-                <div className="home-schedule-foot">
-                  <span>Dates in {timezoneLabel(next.timezone)}</span>
-                  <a
-                    href={`/leaderboard?type=squads&event=${encodeURIComponent(next.slug)}`}
-                    className="home-link"
-                  >
-                    View standings <Icon name="arrow" />
+              )}
+          </section>
+
+          <section className="hx-sec" aria-label="Top fraggers">
+            <Head kicker="Most kills" title="Top fraggers" link={{ href: "/leaderboard?type=players", label: "All players" }} />
+            {players.status === "error" ? <Retry text="Couldn't load the players." retry={retryPlayers} /> : (
+              <div className="hx-frags">
+                {(players.status === "ready" ? players.data.slice(0, 3) : []).map((p) => (
+                  <a key={p.id} className="hx-frag" href={`/players/${encodeURIComponent(p.id)}`}>
+                    <span className="hx-av">{p.ign.slice(0, 2).toUpperCase()}<i>{p.rank}</i></span>
+                    <strong>{p.ign}</strong>
+                    <b>{p.total_kills}</b>
+                    <small>kills · {p.appearances} games</small>
                   </a>
-                </div>
-              </div>
-            ))}
-        </section>
-        <section
-          className="home-wrap home-section home-standings"
-          id="standings"
-          aria-labelledby="standings-title"
-        >
-          <div className="home-section-heading">
-            <div className="home-heading-lockup">
-              <span className="home-section-icon" aria-hidden="true">
-                <Icon name="target" />
-              </span>
-              <div>
-                <p className="home-label">SQUAD RANKINGS</p>
-                <h2 id="standings-title">
-                  Overall standings<span>.</span>
-                </h2>
-              </div>
-            </div>
-            <a
-              href={rankingsPath}
-              className="home-link"
-            >
-              Full rankings <Icon name="arrow" />
-            </a>
-          </div>
-          {events.status === "loading" && (
-            <StateMessage text="Loading standings…" />
-          )}
-          {events.status === "error" && (
-            <StateMessage
-              text="Standings are unavailable while competitions cannot be loaded."
-              retry={() => setEventRetry((n) => n + 1)}
-            />
-          )}
-          {events.status === "ready" && !latest && (
-            <StateMessage text="No results yet. Standings appear after the first game." />
-          )}
-          {latest &&
-            (results.status === "loading" ||
-              (results.status === "ready" &&
-                results.data.contextSlug !== latest.slug)) && (
-              <StateMessage text="Loading standings…" />
-            )}
-          {latest && results.status === "error" && (
-            <StateMessage
-              text={results.message}
-              retry={() => setResultsRetry((n) => n + 1)}
-            />
-          )}
-          {latest &&
-            results.status === "ready" &&
-            results.data.contextSlug === latest.slug && (
-              <div className="home-standings-card">
-                <div className="home-result-context">
-                  <div>
-                    <strong>{latest.title}</strong>
-                    <span>
-                      {gamesWithResults(
-                        rankingEvents.reduce(
-                          (count, item) => count + item.scored_match_count, 0,
-                        ),
-                        rankingEvents.reduce(
-                          (count, item) => count + item.match_count, 0,
-                        ),
-                      )}
-                      {latest.series_id ? " · All weekends" : ""}
-                    </span>
-                  </div>
-                  {results.data.uses_mixed_scoring_presets && (
-                    <span className="home-rules-note">
-                      Scoring varies by game
-                    </span>
-                  )}
-                </div>
-                {rows.length ? (
-                  <div className="home-table-wrap">
-                    <table className="home-table">
-                      <caption className="sr-only">
-                        {latest.title} squad standings
-                      </caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Rank</th>
-                          <th scope="col">Squad</th>
-                          <th scope="col">Kills</th>
-                          <th scope="col">Points</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((row) => (
-                          <tr key={row.squad.id}>
-                            <td className="home-rank">
-                              {String(row.rank).padStart(2, "0")}
-                            </td>
-                            <th scope="row">
-                              <span className="home-squad-name">
-                                {squadIdentity({
-                                  name: row.squad.name,
-                                  squadNumber: row.squad.squad_number,
-                                  clanTag: row.squad.clan.tag,
-                                  clanName: row.squad.clan.name,
-                                  clanSquadCount: row.squad.clan.squad_count,
-                                })}
-                              </span>
-                            </th>
-                            <td>{row.total_kills}</td>
-                            <td className="home-points">{row.total_points}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="home-standings-empty">
-                    No saved squad results are available yet.
-                  </p>
-                )}
-                <div className="home-standings-foot">
-                  <span>Top 5 squads</span>
-                  <a
-                    href={rankingsPath}
-                    className="home-link"
-                  >
-                    View full table <Icon name="arrow" />
-                  </a>
-                </div>
+                ))}
+                {players.status === "loading" && <p className="hx-empty">Loading players…</p>}
               </div>
             )}
-        </section>
-        <section className="home-community" aria-labelledby="community-title">
-          <div className="home-wrap">
-            <div className="home-community-card">
-              <div className="home-community-copy">
-                <p className="home-label">OUR COMMUNITY</p>
-                <h2 id="community-title">
-                  Built for the north<span>.</span>
-                </h2>
-                <p>
-                  One place for the squads, players and competitions bringing
-                  Nigerian Arewa CODM Battle Royale together.
-                </p>
-                <a
-                  href="/leaderboard?type=players"
-                  className="home-button home-button-light"
-                >
-                  View player rankings <Icon name="arrow" />
-                </a>
+          </section>
+
+          {l && (
+            <section className="hx-sec" aria-label="Lobby">
+              <Head kicker={dayName(l.day.date)} title={l.day.is_today ? "Tonight's lobby" : "The lobby"} link={open ? { href: "/register", label: "Pick a slot" } : undefined} />
+              <div className="hx-card">
+                <div className="hx-lobby">
+                  {Array.from({ length: l.capacity }, (_, i) => {
+                    const s = bySlot.get(i + 1);
+                    return s ? (
+                      <a key={i} className="hx-slot t" href={s.team_slug ? `/teams/${encodeURIComponent(s.team_slug)}` : undefined} title={s.team ?? undefined}><small>{i + 1}</small><b>{teamTag(s.team)}</b></a>
+                    ) : (
+                      <span key={i} className="hx-slot">{i + 1}</span>
+                    );
+                  })}
+                </div>
+                <p className="hx-note">{l.capacity - l.registered} slots open · first come, first served · clears every Sunday night</p>
               </div>
-              <nav className="home-community-nav" aria-label="Community links">
-                <a href="/leaderboard?type=squads">
-                  <span>Squad standings</span>
-                  <small>Points, kills and form</small>
-                  <Icon name="arrow" />
-                </a>
-                <a href="/teams">
-                  <span>Teams</span>
-                  <small>Rosters across the north</small>
-                  <Icon name="arrow" />
-                </a>
-                <a href="/competitions">
-                  <span>All competitions</span>
-                  <small>Scrims, leagues and tournaments</small>
-                  <Icon name="arrow" />
-                </a>
-              </nav>
+            </section>
+          )}
+
+          <section className="hx-sec" aria-label="How it works">
+            <Head kicker="New here?" title="How it works" />
+            <div className="hx-steps">
+              {STEPS.map(([title, text], i) => (
+                <div key={title} className="hx-step"><i>{i + 1}</i><div><strong>{title}</strong><p>{i === 1 && l ? `${text} Locks ${clock(l.closes_at, l.day.timezone)}.` : text}</p></div></div>
+              ))}
             </div>
-          </div>
-        </section>
-      </main>
-      <footer className="home-footer">
-        <div className="home-wrap home-footer-inner">
-          <div>
-            <Brand />
-            <p>CODM Battle Royale · Arewa community</p>
-          </div>
-          <nav aria-label="Footer navigation">
-            <a href="#competition">Competition</a>
-            <a href="/competitions">All competitions</a>
-            <a href="/teams">Teams</a>
-            <a href="/players">Players</a>
-            <a href="/rules">Scrim rules</a>
-            <a href="/manage/competitions">Organizer access</a>
-            <a href="#schedule">Schedule</a>
-            <a href="/leaderboard">Rankings</a>
-          </nav>
-          <small>© 2026 ArewaVanta · Independent community</small>
+          </section>
         </div>
-      </footer>
+      </main>
+      <SiteFooter />
+      <SiteTabs />
     </div>
   );
 }

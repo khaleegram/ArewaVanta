@@ -673,3 +673,15 @@ export type CompetitionSlots = {
   clans: { id: Id; name: string; tag: string }[];
   updated_weeks?: Id[];
 };
+
+export type PublicLobby = {
+  day: { id: Id; date: string; is_today: boolean; timezone: string };
+  event: { title: string; slug: string };
+  closes_at: string;
+  first_game_at: string;
+  open: boolean;
+  capacity: number;
+  registered: number;
+  games: { id: Id; index: number; map: string; has_results: boolean }[];
+  slots: { slot: number; team: string | null; team_slug: string | null }[];
+};

@@ -130,4 +130,19 @@ final class DayRegistrationTest extends TestCase
         $team = $tools->run('registration_report', ['squad_id' => $kano->id], null, $state);
         $this->assertTrue($team['data']['registrations'][0]['no_show']);
     }
+
+    public function test_the_public_lobby_shows_slots_and_team_names_but_not_starters(): void
+    {
+        [, $day, $kano, , $kanoCaptain] = $this->setUpDay();
+        $day->event->update(['visibility' => 'public']);
+        $day->update(['event_date' => now('Africa/Lagos')->toDateString()]);
+        $grb = Player::query()->where('current_ign', 'GrBtness')->firstOrFail();
+        $this->register($kanoCaptain, $day, $kano, 4, [$grb->id])->assertOk();
+
+        $lobby = $this->getJson('/api/v1/lobby')->assertOk()->json('data');
+        $this->assertSame(1, $lobby['registered']);
+        $this->assertSame(['slot' => 4, 'team' => 'Kano Reapers', 'team_slug' => $kano->slug], $lobby['slots'][0]);
+        $this->assertStringNotContainsString('GrBtness', json_encode($lobby));
+        $this->assertNotEmpty($lobby['games']);
+    }
 }

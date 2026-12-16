@@ -35,6 +35,7 @@ import type {
   PublicEvent,
   PublicClan,
   PublicTeam,
+  PublicLobby,
   PublicSquad,
   PublicPlayer,
   PublicMatchResult,
@@ -414,6 +415,8 @@ export const api = {
       token,
       body,
     }),
+  lobby: (signal?: AbortSignal) =>
+    request<ApiData<PublicLobby | null>>("/lobby", { signal }),
   teams: (page = 1, search = "", signal?: AbortSignal) =>
     request<ApiPage<PublicTeam>>("/teams", { query: { page, search }, signal }),
   clans: (page = 1, search = "", signal?: AbortSignal) =>

@@ -1,0 +1,30 @@
+/* One frame for every public page: design C ("Evolved"). Phone first; wide screens get links in the header instead of tabs. */
+:root { --site-bg: #f4f0e6; --site-ink: #13221a; --site-muted: #6c7a70; --site-green: #1d5c3f; --site-red: #e0452f; --site-line: #e7e1d3; }
+.site-page { min-height: 100vh; background: var(--site-bg); color: var(--site-ink); }
+.site-bar { position: sticky; top: 0; z-index: 40; background: rgba(244, 240, 230, .94); backdrop-filter: blur(10px); border-bottom: 1px solid #e3ddcf; }
+.site-bar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.site-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--site-ink); font: 800 19px Manrope, sans-serif; letter-spacing: -.03em; text-decoration: none; }
+.site-brand i { color: var(--site-red); font-style: normal; }
+.site-links { display: none; }
+.site-register { margin-left: auto; padding: 9px 16px; border-radius: 999px; background: var(--site-red); color: #fff; font: 800 13.5px Manrope, sans-serif; text-decoration: none; }
+.site-account { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 1px solid #e3ddcf; color: var(--site-ink); }
+.site-tabs-space { height: 96px; }
+.site-tabs { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 50; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 7px; background: rgba(255, 255, 255, .96); border: 1px solid #e3ddcf; border-radius: 22px; box-shadow: 0 10px 30px -10px rgba(19, 34, 26, .35); backdrop-filter: blur(10px); }
+.site-tab { display: grid; justify-items: center; gap: 3px; padding: 6px 0; border-radius: 14px; color: #7d887f; text-decoration: none; }
+.site-tab b { font: 700 11px Manrope, sans-serif; }
+.site-tab.is-on { color: var(--site-green); background: #e7f2ec; }
+.site-tab-main span { width: 46px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--site-red); color: #fff; }
+.site-tab-main b { color: var(--site-red); }
+.site-foot { background: var(--site-ink); color: #9fb3a6; font: 500 13px Manrope, sans-serif; }
+.site-foot-inner { max-width: 1180px; margin: 0 auto; padding: 24px 16px 26px; }
+.site-foot .site-brand { color: #fff; }
+.site-foot nav { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.site-foot nav a { color: #e6efe9; font-weight: 700; text-decoration: none; }
+.site-foot p { margin: 12px 0 0; }
+@media (min-width: 900px) {
+  .site-bar-inner { padding: 12px 24px; gap: 18px; }
+  .site-links { display: flex; gap: 4px; margin-left: 18px; }
+  .site-links a { padding: 8px 12px; border-radius: 999px; color: #4b5a50; font: 700 14px Manrope, sans-serif; text-decoration: none; }
+  .site-links a[aria-current="page"] { background: #e7f2ec; color: var(--site-green); }
+  .site-tabs, .site-tabs-space { display: none; }
+}

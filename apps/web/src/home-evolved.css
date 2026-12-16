@@ -1,0 +1,79 @@
+/* Landing page, design C "Evolved". Mobile first. */
+.hx-main { padding-bottom: 8px; }
+.hx-wrap { max-width: 1180px; margin: 0 auto; padding: 14px 14px 0; }
+.hx-grid { max-width: 1180px; margin: 0 auto; padding: 0 14px; }
+.hx-hero { border-radius: 26px; overflow: hidden; background: #1d5c3f; color: #fff; box-shadow: 0 18px 40px -18px rgba(29, 92, 63, .6); }
+.hx-pic { position: relative; height: 176px; background: url("/images/northern-force.webp") 72% 28% / cover; }
+.hx-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #1d5c3f 2%, rgba(29, 92, 63, 0) 62%); }
+.hx-pic span { position: absolute; z-index: 1; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: rgba(255, 255, 255, .93); color: #1d5c3f; font: 800 12px Manrope, sans-serif; }
+.hx-pic span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e0452f; }
+.hx-in { position: relative; z-index: 1; margin-top: -18px; padding: 0 18px 18px; }
+.hx-in small { font: 700 12.5px Manrope, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #b9e3cb; }
+.hx-in h1 { margin: 6px 0 0; font: 800 38px/1.02 Manrope, sans-serif; letter-spacing: -.045em; }
+.hx-in h1 span { color: #ffb4a6; }
+.hx-in p { margin: 10px 0 0; color: #d6efe1; font: 500 14.5px/1.5 Manrope, sans-serif; }
+.hx-facts { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.hx-facts div { padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .1); }
+.hx-facts b { display: block; font: 700 24px/1 "Barlow Condensed", Barlow, sans-serif; font-variant-numeric: tabular-nums; }
+.hx-facts span { font: 500 11.5px Manrope, sans-serif; color: #b9e3cb; }
+.hx-dots { margin-top: 12px; display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; }
+.hx-dots i { height: 8px; border-radius: 3px; background: rgba(255, 255, 255, .18); }
+.hx-dots i.t { background: #ffb4a6; }
+.hx-cta { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border-radius: 16px; background: #fff; color: #1d5c3f; font: 800 16px Manrope, sans-serif; text-decoration: none; }
+.hx-sec { padding-top: 26px; }
+.hx-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.hx-head small { display: block; font: 800 11.5px Manrope, sans-serif; letter-spacing: .12em; color: #e0452f; text-transform: uppercase; }
+.hx-head h2 { margin: 2px 0 0; font: 800 26px Manrope, sans-serif; letter-spacing: -.04em; color: #13221a; }
+.hx-head h2 span { color: #e0452f; }
+.hx-head a { min-height: 44px; display: inline-flex; align-items: center; font: 800 13.5px Manrope, sans-serif; color: #1d5c3f; text-decoration: none; white-space: nowrap; }
+.hx-card { margin-top: 10px; border-radius: 22px; background: #fff; border: 1px solid #e7e1d3; overflow: hidden; }
+.hx-empty { margin: 10px 0 0; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid #e7e1d3; color: #6c7a70; font: 500 14px Manrope, sans-serif; }
+.hx-card .hx-empty { margin: 0; border: 0; }
+.hx-empty button { margin-left: 6px; min-height: 36px; padding: 0 12px; border: 1px solid #d9d2c0; border-radius: 999px; background: #fff; font: 700 13px Manrope, sans-serif; color: #1d5c3f; }
+.hx-game { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid #f0ebdf; color: inherit; text-decoration: none; }
+.hx-game:first-child { border-top: 0; }
+.hx-thumb { position: relative; width: 54px; height: 54px; border-radius: 14px; overflow: hidden; background: #1d5c3f center / cover; }
+.hx-thumb-0 { background-image: url("/images/the-battleground.webp"); }
+.hx-thumb-1 { background-image: url("/images/northern-force.webp"); }
+.hx-thumb b { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; text-align: center; background: rgba(19, 34, 26, .74); color: #fff; font: 700 12px "Barlow Condensed", sans-serif; letter-spacing: .1em; }
+.hx-game strong { display: block; font: 800 16px Manrope, sans-serif; }
+.hx-game small { display: block; margin-top: 1px; color: #6c7a70; font: 500 12.5px Manrope, sans-serif; }
+.hx-time { font: 700 18px "Barlow Condensed", sans-serif; color: #1d5c3f; }
+.hx-row { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; padding: 13px 14px; border-top: 1px solid #f0ebdf; color: inherit; text-decoration: none; }
+.hx-row:first-child { border-top: 0; background: #eef6f1; }
+.hx-rank { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: #f4f0e6; color: #6c7a70; font: 700 15px "Barlow Condensed", sans-serif; }
+.hx-row:first-child .hx-rank { background: #1d5c3f; color: #fff; }
+.hx-row strong { display: block; font: 800 14.5px Manrope, sans-serif; }
+.hx-row small { display: block; color: #6c7a70; font: 500 12px Manrope, sans-serif; }
+.hx-pts { font: 700 26px "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; color: #13221a; }
+.hx-frags { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hx-frags .hx-empty { grid-column: 1 / -1; margin: 0; }
+.hx-frag { padding: 14px 8px; border-radius: 20px; background: #fff; border: 1px solid #e7e1d3; text-align: center; color: inherit; text-decoration: none; min-width: 0; }
+.hx-av { position: relative; margin: 0 auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #13221a; color: #fff; font: 700 18px "Barlow Condensed", sans-serif; }
+.hx-av i { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #e0452f; color: #fff; border: 2px solid #fff; font: 700 12px "Barlow Condensed", sans-serif; font-style: normal; }
+.hx-frag strong { display: block; margin-top: 8px; font: 800 13.5px Manrope, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hx-frag b { display: block; margin-top: 2px; font: 700 26px "Barlow Condensed", sans-serif; color: #e0452f; }
+.hx-frag small { color: #6c7a70; font: 500 11px Manrope, sans-serif; }
+.hx-lobby { padding: 12px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.hx-slot { min-height: 50px; border-radius: 12px; display: grid; place-items: center; align-content: center; background: #f7f4ec; border: 1.5px dashed #ddd5c3; color: #a59d8c; font: 700 14px "Barlow Condensed", sans-serif; text-decoration: none; }
+.hx-slot.t { background: #1d5c3f; border: 0; color: #fff; }
+.hx-slot.t small { font-size: 10.5px; color: #b9e3cb; }
+.hx-slot.t b { font-size: 14px; }
+.hx-note { margin: 0; padding: 0 14px 14px; color: #6c7a70; font: 500 13px Manrope, sans-serif; }
+.hx-steps { margin-top: 10px; display: grid; gap: 8px; }
+.hx-step { display: grid; grid-template-columns: 40px 1fr; gap: 12px; padding: 14px; border-radius: 20px; background: #fff; border: 1px solid #e7e1d3; }
+.hx-step i { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: #fde4de; color: #e0452f; font: 700 20px "Barlow Condensed", sans-serif; font-style: normal; }
+.hx-step strong { font: 800 15px Manrope, sans-serif; }
+.hx-step p { margin: 2px 0 0; color: #6c7a70; font: 500 13px/1.45 Manrope, sans-serif; }
+.hx-hero.is-loading .hx-in h1 { font-size: 26px; }
+
+@media (min-width: 900px) {
+  .hx-wrap { padding: 24px 24px 0; }
+  .hx-grid { padding: 0 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: start; }
+  .hx-hero { display: grid; grid-template-columns: 1.05fr 1fr; }
+  .hx-pic { height: auto; min-height: 420px; order: 2; background-position: 70% 30%; }
+  .hx-pic::after { background: linear-gradient(90deg, #1d5c3f 0%, rgba(29, 92, 63, 0) 55%); }
+  .hx-in { order: 1; margin-top: 0; padding: 40px 36px; align-self: center; }
+  .hx-in h1 { font-size: 56px; }
+  .hx-cta { max-width: 360px; }
+}

@@ -15,7 +15,8 @@ import {
   placementLabel,
   squadIdentity,
 } from "./presentation";
-import { Brand, Icon } from "./ui";
+import { Icon } from "./ui";
+import { SiteFooter, SiteHeader, SiteTabs } from "./SiteChrome";
 import { leaderboardSharePath, pageMetadata, usePageSeo } from "./seo";
 import "./rankings-arena.css";
 
@@ -588,22 +589,7 @@ export default function LiveLeaderboard() {
       <a className="skip-link" href="#standings-content">
         Skip to standings
       </a>
-      <header className="arena-header">
-        <Brand href="/" />
-        <nav aria-label="Main navigation">
-          <a href="/">Home</a>
-          <a href="/competitions">Competitions</a>
-          <a href="/leaderboard" aria-current="page">
-            Leaderboards
-          </a>
-          <a href="/teams">Teams</a>
-          <a href="/players">Players</a>
-          <a href="/rules">Rules</a>
-        </nav>
-        <a className="arena-header-action" href="/competitions">
-          Find a competition <Icon name="arrow" />
-        </a>
-      </header>
+      <SiteHeader />
       <main className="arena-main" id="standings-content">
         <section className="arena-hero" aria-labelledby="arena-title">
           <div className="arena-hero-art" aria-hidden="true">
@@ -1143,14 +1129,9 @@ export default function LiveLeaderboard() {
             </>
           )}
         </section>
-        <footer className="arena-footer">
-          <Brand href="/" />
-          <span>For the North. For the game.</span>
-          <a href="/competitions">
-            See what’s next <Icon name="arrow" />
-          </a>
-        </footer>
+        <SiteFooter />
       </main>
+      <SiteTabs />
     </div>
   );
 }

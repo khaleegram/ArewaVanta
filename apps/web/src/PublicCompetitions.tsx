@@ -7,7 +7,8 @@ import type {
   PublicEvent,
   PublicMatchResult,
 } from "./api/types";
-import { Brand, Icon } from "./ui";
+import { Icon } from "./ui";
+import { SiteFooter, SiteHeader, SiteTabs } from "./SiteChrome";
 import { pageMetadata, SITE_ORIGIN, usePageSeo } from "./seo";
 import {
   competitionLabel as displayCompetitionLabel,
@@ -79,61 +80,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a className="skip-link" href="#content">
         Skip to content
       </a>
-      <header className="public-header">
-        <div className="public-wrap public-header-inner">
-          <Brand href="/" />
-          <nav aria-label="Main navigation">
-            <a href="/">Home</a>
-            <a
-              href="/competitions"
-              aria-current={
-                location.pathname.startsWith("/competitions")
-                  ? "page"
-                  : undefined
-              }
-            >
-              Competitions
-            </a>
-            <a href="/leaderboard">Rankings</a>
-            <a
-              href="/teams"
-              aria-current={
-                location.pathname.startsWith("/teams") ||
-                location.pathname.startsWith("/clans") ||
-                location.pathname.startsWith("/squads")
-                  ? "page"
-                  : undefined
-              }
-            >
-              Clans
-            </a>
-            <a
-              href="/players"
-              aria-current={
-                location.pathname.startsWith("/players") ? "page" : undefined
-              }
-            >
-              Players
-            </a>
-            <a href="/rules" aria-current={location.pathname === "/rules" ? "page" : undefined}>
-              Rules
-            </a>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
       <main id="content" className="public-wrap">
         {children}
       </main>
-      <footer className="public-footer">
-        <div className="public-wrap">
-          <Brand href="/" />
-          <span>Arewa CODM · Battle Royale</span>
-          <a href="/rules">Scrim rules</a>
-          <a href="/leaderboard">
-            Rankings <Icon name="arrow" />
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
+      <SiteTabs />
     </div>
   );
 }

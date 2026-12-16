@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\Manage\UpdateEventController;
 use App\Http\Controllers\Api\V1\PasswordRecoveryController;
 use App\Http\Controllers\Api\V1\Public\EventController as PublicEventController;
 use App\Http\Controllers\Api\V1\Public\EventStandingsController;
+use App\Http\Controllers\Api\V1\Public\LobbyController;
 use App\Http\Controllers\Api\V1\Public\MatchResultsController;
 use App\Http\Controllers\Api\V1\Public\OrganizationController as PublicOrganizationController;
 use App\Http\Controllers\Api\V1\Public\PlayerController;
@@ -92,6 +93,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/seasons/{season}/standings', SeasonStandingsController::class)->name('api.v1.seasons.standings');
         Route::get('/series/{series}/standings', SeriesStandingsController::class)->name('api.v1.series.standings');
     });
+    Route::get('/lobby', LobbyController::class)
+        ->middleware('throttle:public-search')
+        ->name('api.v1.lobby');
     Route::get('/teams', [PublicOrganizationController::class, 'teams'])
         ->middleware('throttle:public-search')
         ->name('api.v1.teams.index');
