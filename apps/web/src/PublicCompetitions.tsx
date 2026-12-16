@@ -516,12 +516,17 @@ export function MatchPage({
     matchId,
     !!match?.has_results,
   );
+  const pointsText = (value: unknown) => {
+    const n = Number(value);
+    return value === null || value === undefined || !Number.isFinite(n) ? "—" : String(Math.round(n * 100) / 100);
+  };
   const saved =
     result.status === "ready" &&
     result.data.match.event.slug === slug &&
     result.data.match.id === matchId
       ? result.data
       : undefined;
+  const ranked = saved ? [...saved.result.results].sort((a, b) => (a.placement ?? Infinity) - (b.placement ?? Infinity)) : [];
   const matchDescription = match && day && data
     ? `${match.map_label} Game ${match.match_index} in ${data.title}, played ${dateText(day.date)}. ${match.has_results ? "See squad placements, kills and player match statistics." : "The match schedule and results status are available here."}`
     : "View Arewa CODM Battle Royale game schedules, squad placements, kills and match results.";
@@ -600,57 +605,56 @@ export function MatchPage({
                     </div>
                   )}
                   {saved && (saved.result.results.length ? (
-                    <div className="public-result-list">
-                      {[...saved.result.results]
-                        .sort((a, b) => (a.placement ?? Infinity) - (b.placement ?? Infinity))
-                        .map((row) => (
-                          <article className="public-result" key={row.squad_id}>
+                    <>
+                      <div className="public-result-list">
+                        {ranked.filter((row) => row.participation_status === "present").map((row) => (
+                          <article className={`public-result${row.placement === 1 ? " is-winner" : ""}`} key={row.squad_id}>
                             <div className="public-result-heading">
                               <div>
-                                <span className="public-row-label">
-                                  {row.participation_status === "unentered" ? "NOT ENTERED" : row.participation_status === "absent" ? "ABSENT" : placementLabel(row.placement)}
-                                </span>
+                                <span className="public-row-label">{placementLabel(row.placement)}</span>
                                 <h3>
                                   {row.squad_slug ? (
-                                    <a href={`/teams/${encodeURIComponent(row.squad_slug)}`}>
-                                      {row.squad_name}
-                                    </a>
+                                    <a href={`/teams/${encodeURIComponent(row.squad_slug)}`}>{row.squad_name}</a>
                                   ) : row.squad_name}
                                 </h3>
                               </div>
                               <div className="public-result-points">
-                                <strong>{row.total_points}</strong>
+                                <strong>{pointsText(row.total_points)}</strong>
                                 <span>POINTS</span>
                               </div>
                             </div>
-                            {row.participation_status === "present" && (
-                              <>
-                                <div className="public-score-grid">
-                                  <div><span>Team kills</span><strong>{row.team_kills}</strong></div>
-                                  <div><span>Kill points</span><strong>{row.kill_points ?? "—"}</strong></div>
-                                  <div>
-                                    <span>{row.placement_multiplier !== null ? "Placement bonus" : "Placement points"}</span>
-                                    <strong>{row.placement_multiplier !== null ? `×${row.placement_multiplier}` : (row.placement_points ?? "—")}</strong>
-                                  </div>
-                                </div>
-                                <div className="public-match-players">
-                                  <table className="public-player-table">
-                                    <thead><tr><th>Player</th><th>Kills</th></tr></thead>
-                                    <tbody>
-                                      {row.players.map((player) => (
-                                        <tr key={player.player_id}>
-                                          <th scope="row"><a className="public-inline-link" href={`/players/${encodeURIComponent(player.player_id)}`}>{player.ign}</a></th>
-                                          <td>{player.kills}</td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </>
+                            <div className="public-score-grid">
+                              <div><span>Team kills</span><strong>{row.team_kills}</strong></div>
+                              <div><span>Kill points</span><strong>{pointsText(row.kill_points)}</strong></div>
+                              <div>
+                                <span>{row.placement_multiplier !== null ? "Placement bonus" : "Placement points"}</span>
+                                <strong>{row.placement_multiplier !== null ? `×${row.placement_multiplier}` : pointsText(row.placement_points)}</strong>
+                              </div>
+                            </div>
+                            {row.players.length > 0 && (
+                              <ul className="public-match-players">
+                                {row.players.map((player) => (
+                                  <li key={player.player_id}>
+                                    <a href={`/players/${encodeURIComponent(player.player_id)}`}>{player.ign}</a>
+                                    <b>{player.kills}</b>
+                                  </li>
+                                ))}
+                              </ul>
                             )}
                           </article>
                         ))}
-                    </div>
+                      </div>
+                      {ranked.some((row) => row.participation_status !== "present") && (
+                        <details className="public-result-others">
+                          <summary>{ranked.filter((row) => row.participation_status !== "present").length} teams not entered or absent</summary>
+                          <ul>
+                            {ranked.filter((row) => row.participation_status !== "present").map((row) => (
+                              <li key={row.squad_id}>{row.squad_name}<small>{row.participation_status === "absent" ? "Absent" : "Not entered"}</small></li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+                    </>
                   ) : (
                     <div className="public-match-empty">No squad results were recorded for this game.</div>
                   ))}

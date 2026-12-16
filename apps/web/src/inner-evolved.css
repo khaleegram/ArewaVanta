@@ -70,3 +70,68 @@
 .public-squad-performance .public-event-row small { color: #6c7a70; font: 600 12px Manrope, sans-serif; }
 .public-squad-performance .public-row-label { color: #e0452f; font: 800 10.5px Manrope, sans-serif; letter-spacing: .1em; }
 .public-squad-performance .public-event-row .icon { color: #1d5c3f; flex: none; }
+
+/* Single game page */
+.public-match-page { max-width: 760px; }
+.public-match-hero { position: relative; overflow: hidden; border: 0; border-radius: 26px; color: #fff; background: #1d5c3f url("/images/northern-force.webp") 78% 30% / cover; box-shadow: 0 18px 40px -18px rgba(29, 92, 63, .6); }
+.public-match-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #1d5c3f 14%, rgba(29, 92, 63, .84) 58%, rgba(29, 92, 63, .4)); pointer-events: none; }
+.public-match-hero > * { position: relative; }
+.public-match-context { background: none; border: 0; padding: 18px 20px 0; }
+.public-match-context .public-kicker, .public-match-context .public-kicker a, .public-match-context .public-kicker span { color: #b9e3cb; font: 800 10.5px Manrope, sans-serif; letter-spacing: .12em; }
+.public-match-state { background: rgba(255, 255, 255, .14); color: #fff; border-radius: 999px; padding: 6px 12px; font: 800 11px Manrope, sans-serif; }
+.public-match-state i { background: #ffb4a6; }
+.public-match-state.is-complete i { background: #8fe0b3; }
+.public-match-title-row { padding: 16px 20px 14px; gap: 14px; }
+.public-match-index { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); color: #fff; font: 700 34px "Barlow Condensed", sans-serif; }
+.public-page .public-match-title-row h1 { color: #fff; font: 800 clamp(34px, 8vw, 50px)/1 Manrope, sans-serif; letter-spacing: -.045em; margin: 0; }
+.public-match-title-row h1 span { color: #ffb4a6; }
+.public-match-title-row p { margin: 6px 0 0; color: #d6efe1; font: 600 13px Manrope, sans-serif; display: flex; align-items: center; gap: 6px; }
+.public-match-scoring { background: rgba(0, 0, 0, .22); border: 0; border-top: 1px solid rgba(255, 255, 255, .18); padding: 12px 20px; color: #b9e3cb; }
+.public-match-scoring strong { color: #fff; font: 800 13px Manrope, sans-serif; }
+
+.public-match-results { border: 0; background: none; box-shadow: none; overflow: visible; }
+.public-match-section-head { padding: 18px 2px 10px; }
+.public-match-section-head h2 { font: 800 24px Manrope, sans-serif; letter-spacing: -.04em; color: #13221a; }
+.public-match-section-head a { color: #1d5c3f; font: 800 13px Manrope, sans-serif; min-height: 44px; display: inline-flex; align-items: center; }
+.public-result-list { display: grid; gap: 10px; padding: 0; }
+.public-result { margin: 0; padding: 16px; border: 1px solid #e7e1d3; border-radius: 22px; background: #fff; box-shadow: none; }
+.public-result.is-winner { background: #1d5c3f; border-color: #1d5c3f; color: #fff; }
+.public-result-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.public-result .public-row-label { color: #e0452f; font: 800 10.5px Manrope, sans-serif; letter-spacing: .12em; }
+.public-result.is-winner .public-row-label { color: #ffb4a6; }
+.public-result h3 { margin: 4px 0 0; font: 800 18px/1.2 Manrope, sans-serif; letter-spacing: -.02em; }
+.public-result h3 a { color: inherit; text-decoration: none; }
+.public-result-points { text-align: right; }
+.public-result-points strong { display: block; font: 700 38px/1 "Barlow Condensed", sans-serif; color: #1d5c3f; }
+.public-result.is-winner .public-result-points strong { color: #fff; }
+.public-result-points span { color: #6c7a70; font: 800 10px Manrope, sans-serif; letter-spacing: .1em; }
+.public-result.is-winner .public-result-points span, .public-result.is-winner .public-score-grid span { color: #b9e3cb; }
+.public-score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.public-score-grid > div { padding: 10px 12px; border: 0; border-radius: 14px; background: #f4f0e6; }
+.public-result.is-winner .public-score-grid > div { background: rgba(255, 255, 255, .12); }
+.public-score-grid span { display: block; color: #6c7a70; font: 700 10.5px Manrope, sans-serif; }
+.public-score-grid strong { display: block; margin-top: 2px; font: 700 22px "Barlow Condensed", sans-serif; }
+.public-match-players { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.public-match-players li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #f7f4ec; }
+.public-result.is-winner .public-match-players li { background: rgba(255, 255, 255, .12); }
+.public-match-players a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font: 700 13.5px Manrope, sans-serif; text-decoration: none; }
+.public-match-players b { color: #e0452f; font: 700 20px "Barlow Condensed", sans-serif; }
+.public-result.is-winner .public-match-players b { color: #ffb4a6; }
+.public-result-others { margin-top: 12px; border: 1px solid #e7e1d3; border-radius: 18px; background: #fff; }
+.public-result-others summary { min-height: 52px; display: flex; align-items: center; padding: 0 16px; font: 800 13.5px Manrope, sans-serif; color: #6c7a70; cursor: pointer; }
+.public-result-others ul { list-style: none; margin: 0; padding: 0 16px 8px; }
+.public-result-others li { display: flex; justify-content: space-between; min-height: 40px; align-items: center; border-top: 1px solid #f0ebdf; font: 600 13.5px Manrope, sans-serif; }
+.public-result-others small { color: #6c7a70; font-weight: 700; }
+.public-page .public-result.is-winner h3, .public-page .public-result.is-winner h3 a { color: #fff; }
+.public-page .public-result h3, .public-page .public-result h3 a { color: #13221a; }
+.public-page .public-result.is-winner .public-score-grid > div { background: rgba(255, 255, 255, .14); }
+.public-page .public-result.is-winner .public-score-grid strong { color: #fff; }
+.public-page .public-result.is-winner .public-score-grid span { color: #b9e3cb; }
+.public-page .public-match-title-row p, .public-page .public-match-title-row p span, .public-page .public-match-title-row p .icon { color: #d6efe1; }
+.public-page .public-match-scoring span { color: #b9e3cb; }
+.public-match-context { flex-wrap: wrap; row-gap: 8px; }
+.public-match-context .public-kicker { flex: 1 1 100%; order: 2; }
+.public-match-context .public-kicker a { text-decoration: none; }
+.public-page .public-result .public-score-grid { background: none; border: 0; padding: 0; margin: 14px 0 0; gap: 8px; }
+.public-page .public-result .public-score-grid > div { border: 0 !important; }
+.public-page .public-result-list { margin: 0; padding: 0; }
