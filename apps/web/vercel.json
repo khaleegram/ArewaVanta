@@ -61,6 +61,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/teams",
+      "destination": "/index.html"
+    },
+    {
       "source": "/teams/:slug",
       "destination": "/index.html"
     },
