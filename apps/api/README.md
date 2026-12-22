@@ -20,6 +20,10 @@ docker compose exec api php -r 'require "vendor/autoload.php"; print_r(\Minishli
 
 Keep the private key secret. Browser push requires a supported browser and HTTPS (or localhost); each user opts in on each device. On iPhone or iPad, install ArewaVanta from Safari’s Share menu using **Add to Home Screen**, open the installed app, then enable notifications from Activity. iOS/iPadOS 16.4 or later is required for Home Screen web push. In-app activity remains available when push is not configured or delivery fails. Apply new migrations with `docker compose exec api php artisan migrate`.
 
+## Open team registration
+
+`GET /api/v1/registration` is a public slot board for open public competition days; it returns team names only and never exposes starters. Anyone can register online without an organizer invite: `POST /api/v1/auth/register` accepts an optional `team_name` to create the account and a team they own in the same request, and a signed-in visitor without a team can use `POST /api/v1/manage/registration/teams`. Registration saves accept optional `starter_names` alongside `player_ids`; typed IGNs are created in the team's own player pool for that registration.
+
 ## Screenshot result import
 
 The Match Desk can turn CODM result-board screenshots into a draft with DeepSeek vision. Add the key to `apps/api/.env`:

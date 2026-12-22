@@ -36,6 +36,8 @@ The mock browser checks require Google Chrome or `CHROME_PATH` pointing to a Chr
 
 For production configuration, deployment commands, backups, and the `/up` health check, see [the project deployment notes](../../README.md#production-deployment-notes). Account recovery is available at `/forgot-password` and `/reset-password`.
 
+`/register` is the public online team registration page. Anyone can create a team account (or sign in), pick a free day slot and enter starter IGNs without waiting for an organizer to create the team or assign a captain first. The page shows the public slot board before sign-in, refreshes while open, and keeps the existing owner/organizer edit, cancel and override rules.
+
 ## Presentation conventions
 
 - User-facing screens show names, never database IDs or slugs. Slugs and ULIDs stay in routes and API payloads.

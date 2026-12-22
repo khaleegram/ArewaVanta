@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Competition\Registration\SelfServiceTeams;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -15,10 +16,14 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 final class AuthController extends Controller
 {
-    public function register(Request $request): JsonResponse
+    public function register(Request $request, SelfServiceTeams $teams): JsonResponse
     {
         if (is_string($request->input('email'))) {
             $request->merge(['email' => Str::lower(trim($request->input('email')))]);
+        }
+        if (is_string($request->input('team_name'))) {
+            $teamName = trim((string) preg_replace('/\s+/u', ' ', $request->input('team_name')));
+            $request->merge(['team_name' => $teamName === '' ? null : $teamName]);
         }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -29,14 +34,18 @@ final class AuthController extends Controller
             }],
             'password' => ['required', 'string', 'confirmed', Password::min(12)],
             'device_name' => ['sometimes', 'string', 'max:100'],
+            'team_name' => ['sometimes', 'nullable', 'string', 'min:2', 'max:60'],
         ]);
 
-        $user = DB::transaction(function () use ($data): User {
+        $user = DB::transaction(function () use ($data, $teams): User {
             $user = User::query()->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
             ]);
+            if (($data['team_name'] ?? null) !== null) {
+                $teams->create($user, $data['team_name']);
+            }
 
             return $user;
         });

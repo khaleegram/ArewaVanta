@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Manage;
 
 use App\Domain\Competition\Registration\DayRegistrations;
+use App\Domain\Competition\Registration\SelfServiceTeams;
 use App\Http\Controllers\Controller;
 use App\Models\DayRegistration;
 use App\Models\EventDay;
@@ -45,10 +46,38 @@ class DayRegistrationController extends Controller
         ]], headers: ['Cache-Control' => 'private, no-store']);
     }
 
+    public function createTeam(Request $request, SelfServiceTeams $teams): JsonResponse
+    {
+        if (is_string($request->input('name'))) {
+            $request->merge(['name' => trim((string) preg_replace('/\s+/u', ' ', $request->input('name')))]);
+        }
+        $data = $request->validate(['name' => ['bail', 'required', 'string', 'min:2', 'max:60']]);
+        $team = $teams->create($request->user(), $data['name']);
+
+        return response()->json(['data' => [
+            'id' => $team->id, 'name' => $team->name, 'clan_id' => $team->clan_id, 'clan' => $team->clan?->name,
+            'owned' => $team->captain_user_id === $request->user()->id, 'pool' => [],
+        ]], 201);
+    }
+
     public function store(Request $request, EventDay $day): JsonResponse
     {
-        $data = $request->validate(['squad_id' => ['required', 'string', 'exists:squads,id'], 'slot_number' => ['required', 'integer', 'min:1', 'max:60'], 'player_ids' => ['present', 'array', 'max:8'], 'player_ids.*' => ['string', 'distinct']]);
-        $registration = $this->registrations->save($request->user(), $day->load('event'), Squad::query()->findOrFail($data['squad_id']), (int) $data['slot_number'], $data['player_ids']);
+        $data = $request->validate([
+            'squad_id' => ['required', 'string', 'exists:squads,id'],
+            'slot_number' => ['required', 'integer', 'min:1', 'max:60'],
+            'player_ids' => ['present', 'array', 'max:8'],
+            'player_ids.*' => ['string', 'distinct'],
+            'starter_names' => ['sometimes', 'array', 'max:8'],
+            'starter_names.*' => ['nullable', 'string', 'max:100'],
+        ]);
+        $registration = $this->registrations->save(
+            $request->user(),
+            $day->load('event'),
+            Squad::query()->findOrFail($data['squad_id']),
+            (int) $data['slot_number'],
+            $data['player_ids'],
+            $data['starter_names'] ?? [],
+        );
 
         return response()->json(['data' => ['id' => $registration->id, 'squad_id' => $registration->squad_id, 'slot' => $registration->slot_number, 'player_ids' => $registration->starters->pluck('player_id')->all()]], headers: ['Cache-Control' => 'private, no-store']);
     }

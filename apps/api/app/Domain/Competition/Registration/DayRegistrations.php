@@ -15,10 +15,12 @@ use App\Models\EventSquad;
 use App\Models\MatchSquad;
 use App\Models\Player;
 use App\Models\Squad;
+use App\Models\SquadMembership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -76,13 +78,14 @@ final class DayRegistrations
 
     /**
      * @param  list<string>  $playerIds
+     * @param  list<string>  $starterNames
      */
-    public function save(User $actor, EventDay $day, Squad $squad, int $slot, array $playerIds): DayRegistration
+    public function save(User $actor, EventDay $day, Squad $squad, int $slot, array $playerIds, array $starterNames = []): DayRegistration
     {
         abort_unless($this->canManageTeam($actor, $squad), 403, 'You do not run this team.');
         $override = $this->canOverride($actor, $day);
 
-        return DB::transaction(function () use ($actor, $day, $squad, $slot, $playerIds, $override): DayRegistration {
+        return DB::transaction(function () use ($actor, $day, $squad, $slot, $playerIds, $starterNames, $override): DayRegistration {
             $day = EventDay::query()->with('event')->lockForUpdate()->findOrFail($day->id);
             abort_if($day->event->skipped_at !== null, 409, 'This week is not being played.');
             abort_unless($override || $this->isOpen($day), 409, 'Registration for this day closed at '.$this->closesAt($day)->timezone($day->event->timezone ?: 'Africa/Lagos')->format('g:i A').'. Ask an organizer to add you.');
@@ -96,6 +99,15 @@ final class DayRegistrations
             $playerIds = array_values(array_unique($playerIds));
             if (count($playerIds) > (int) config('scrims.starters')) {
                 throw ValidationException::withMessages(['player_ids' => 'A team starts '.config('scrims.starters').' players. Everyone else in your pool counts as a sub.']);
+            }
+            if ($starterNames !== []) {
+                $playerIds = array_values(array_unique([
+                    ...$playerIds,
+                    ...$this->resolveStarterNames($squad, $starterNames),
+                ]));
+                if (count($playerIds) > (int) config('scrims.starters')) {
+                    throw ValidationException::withMessages(['starter_names' => 'A team starts '.config('scrims.starters').' players. Everyone else in your pool counts as a sub.']);
+                }
             }
             $this->assertStarters($day, $squad, $playerIds, $override);
 
@@ -158,6 +170,37 @@ final class DayRegistrations
 
         return ['day' => ['id' => $day->id, 'date' => $day->event_date->toDateString(), 'label' => $day->label, 'event' => $day->event->title, 'event_id' => $day->event_id, 'timezone' => $day->event->timezone ?: 'Africa/Lagos'],
             'closes_at' => $this->closesAt($day)->toIso8601String(), 'open' => $this->isOpen($day), 'capacity' => $this->capacity($day), 'registered' => $registrations->count(), 'slots' => $slots];
+    }
+
+    /** @param  list<string>  $names @return list<string> */
+    private function resolveStarterNames(Squad $squad, array $names): array
+    {
+        $ids = [];
+        foreach ($names as $rawName) {
+            if (! is_string($rawName)) {
+                continue;
+            }
+            $name = trim((string) preg_replace('/\s+/u', ' ', $rawName));
+            if ($name === '') {
+                continue;
+            }
+            if (mb_strlen($name) > 100) {
+                throw ValidationException::withMessages(['starter_names' => 'A starter name can be at most 100 characters.']);
+            }
+            $player = Player::query()->where('clan_id', $squad->clan_id)->where('status', 'active')
+                ->whereRaw('LOWER(current_ign) = ?', [Str::lower($name)])->orderBy('id')->first();
+            if ($player === null) {
+                $player = Player::query()->create([
+                    'clan_id' => $squad->clan_id, 'current_ign' => $name, 'normalized_uid' => null, 'status' => 'active',
+                ]);
+                SquadMembership::query()->create([
+                    'squad_id' => $squad->id, 'player_id' => $player->id, 'joined_at' => now(),
+                ]);
+            }
+            $ids[] = $player->id;
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /** @param  list<string>  $playerIds */

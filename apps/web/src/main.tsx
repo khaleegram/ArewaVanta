@@ -125,6 +125,12 @@ function renderRoute() {
       path,
       noIndex: true,
     });
+  } else if (path === "/register") {
+    applyPageSeo({
+      title: "Register your team | ArewaVanta",
+      description: "Create your team online and claim a free slot for the next ArewaVanta competition day.",
+      path,
+    });
   } else if (![
     "/",
     "/leaderboard",

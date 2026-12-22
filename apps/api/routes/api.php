@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\V1\Manage\SeasonController;
 use App\Http\Controllers\Api\V1\Manage\StoreCompetitionTemplateController;
 use App\Http\Controllers\Api\V1\Manage\UpdateEventController;
 use App\Http\Controllers\Api\V1\PasswordRecoveryController;
+use App\Http\Controllers\Api\V1\Public\DayRegistrationController as PublicDayRegistrationController;
 use App\Http\Controllers\Api\V1\Public\EventController as PublicEventController;
 use App\Http\Controllers\Api\V1\Public\EventStandingsController;
 use App\Http\Controllers\Api\V1\Public\LobbyController;
@@ -101,6 +102,9 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/lobby', LobbyController::class)
         ->middleware('throttle:public-search')
         ->name('api.v1.lobby');
+    Route::get('/registration', [PublicDayRegistrationController::class, 'index'])
+        ->middleware('throttle:public-read')
+        ->name('api.v1.registration.index');
     Route::get('/teams', [PublicOrganizationController::class, 'teams'])
         ->middleware('throttle:public-search')
         ->name('api.v1.teams.index');
@@ -128,6 +132,7 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/rooms/matches/{match}', [RoomController::class, 'update'])->middleware('throttle:20,1')->name('rooms.update');
         Route::delete('/rooms/matches/{match}', [RoomController::class, 'destroy'])->name('rooms.destroy');
         Route::get('/registration', [DayRegistrationController::class, 'index'])->name('registration.index');
+        Route::post('/registration/teams', [DayRegistrationController::class, 'createTeam'])->middleware('throttle:10,1')->name('registration.teams.store');
         Route::post('/registration/days/{day}', [DayRegistrationController::class, 'store'])->middleware('throttle:60,1')->name('registration.store');
         Route::delete('/registration/days/{day}/squads/{squad}', [DayRegistrationController::class, 'destroy'])->name('registration.destroy');
         Route::put('/registration/days/{day}/closing', [DayRegistrationController::class, 'closing'])->name('registration.closing');
