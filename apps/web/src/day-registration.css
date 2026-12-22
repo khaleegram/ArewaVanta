@@ -134,6 +134,29 @@
 .rc-empty h3 { margin: 4px 0 0; font-size: 16px; font-weight: 850; letter-spacing: -.02em; }
 .rc-empty p { max-width: 420px; margin: 0; color: #65746a; font-size: 12.5px; line-height: 1.5; }
 .rc-retry { min-height: 42px; margin-top: 6px; padding: 0 16px; border: 0; border-radius: 11px; background: #1e5941; color: #fffefa; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+
+.dr-roster { margin-top: 18px; padding: 18px; border: 1px solid #d7e1d2; border-radius: 22px; background: #fffefa; box-shadow: 0 14px 34px #14301f0d; }
+.dr-roster-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dr-roster-head h2 { margin: 2px 0 2px; font: 800 20px/1.15 Manrope, Arial, sans-serif; letter-spacing: -.035em; }
+.dr-roster-head p { margin: 0; color: #65746a; font-size: 12.5px; font-weight: 600; }
+.dr-print-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 13px; border: 1px solid #cdd9ca; border-radius: 11px; background: #fffefa; color: #1e5941; font: 800 12px Manrope, Arial, sans-serif; cursor: pointer; }
+.dr-print-btn:hover { background: #f3f7ef; }
+.dr-print-btn .icon { width: 16px; height: 16px; }
+.dr-roster-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dr-roster-stats span { padding: 6px 10px; border-radius: 999px; background: #eef3ea; color: #526158; font-size: 11px; font-weight: 700; }
+.dr-roster-stats b { color: #14301f; font-weight: 850; }
+.dr-roster-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.dr-roster-list li { display: grid; grid-template-columns: 34px 1fr; align-items: start; gap: 10px; padding: 11px 12px; border: 1px solid #e1e9db; border-radius: 14px; background: #f9fbf6; }
+.dr-slot-badge { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #1e5941; color: #fffefa; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: .04em; }
+.dr-roster-team { display: grid; min-width: 0; gap: 4px; }
+.dr-roster-team strong { font-size: 13.5px; font-weight: 850; letter-spacing: -.01em; }
+.dr-roster-team small { color: #718077; font-size: 11px; font-weight: 600; }
+.dr-roster-players { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.dr-roster-players span { padding: 4px 8px; border-radius: 999px; background: #e8f0e3; color: #315b43; font-size: 11px; font-weight: 750; }
+.dr-roster-players em { color: #7a877d; font-size: 11px; font-style: normal; font-weight: 650; }
+.dr-roster-empty { margin: 14px 0 0; padding: 16px; border-radius: 14px; background: #f6f8f3; color: #65746a; font-size: 12.5px; text-align: center; }
+.dr-print-sheet { display: none; }
+
 @media (max-width: 520px) {
   .rc-card { padding: 14px; border-radius: 18px; }
   .rc-card-head h3 { font-size: 18px; }
@@ -142,6 +165,39 @@
   .rc-code-panel { padding: 14px; }
   .rc-send { flex-basis: 100%; }
   .rc-actions .rc-ghost { flex: 1; }
+  .dr-roster { padding: 14px; border-radius: 18px; }
+  .dr-roster-head { flex-wrap: wrap; }
+  .dr-print-btn { width: 100%; }
+}
+
+@media print {
+  body:has(.dr-print-sheet) .skip-link,
+  body:has(.dr-print-sheet) .manage-header,
+  body:has(.dr-print-sheet) .manage-bar,
+  body:has(.dr-print-sheet) .app-update-notice,
+  body:has(.dr-print-sheet) .nb,
+  body:has(.dr-print-sheet) .dr-head,
+  body:has(.dr-print-sheet) .dr-tabs,
+  body:has(.dr-print-sheet) .dr-daybar,
+  body:has(.dr-print-sheet) .dr-panel > :not(.dr-print-sheet) { display: none !important; }
+  body:has(.dr-print-sheet) .manage-main { max-width: none !important; padding: 0 !important; }
+  body:has(.dr-print-sheet) .dr-page { max-width: none !important; padding: 0 !important; }
+  body:has(.dr-print-sheet) .dr-panel { animation: none !important; }
+  .dr-print-sheet { display: block !important; color: #111; background: #fff; font-family: Manrope, Arial, sans-serif; }
+  .dr-print-sheet .dr-print-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 12px; border-bottom: 2px solid #111; }
+  .dr-print-sheet small { color: #444; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+  .dr-print-sheet h1 { margin: 4px 0 2px; font-size: 22px; line-height: 1.1; letter-spacing: -.03em; }
+  .dr-print-sheet p { margin: 0; color: #444; font-size: 11px; }
+  .dr-print-sheet .dr-print-counts { display: grid; gap: 3px; text-align: right; font-size: 11px; }
+  .dr-print-sheet .dr-print-counts b { font-size: 15px; }
+  .dr-print-sheet table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 11px; }
+  .dr-print-sheet th { padding: 7px 8px; border-bottom: 1px solid #999; background: #f0f3ed !important; font-size: 9px; letter-spacing: .08em; text-align: left; text-transform: uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .dr-print-sheet td { padding: 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  .dr-print-sheet td:first-child { width: 48px; font-weight: 800; }
+  .dr-print-sheet td:nth-child(2) { width: 28%; font-weight: 700; }
+  .dr-print-sheet td small { display: block; margin-top: 2px; color: #666; font-size: 9px; font-weight: 500; letter-spacing: 0; }
+  .dr-print-sheet .dr-print-foot { margin-top: 14px; color: #666; font-size: 9px; }
+  @page { margin: 12mm; }
 }
 
 .dr-field input { min-height: 48px; border-radius: 12px; border: 1px solid #c8d4c1; padding: 0 12px; font: inherit; font-size: 16px; background: #fff; color: #14301f; }

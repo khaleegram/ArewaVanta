@@ -3,6 +3,7 @@ import { api, ApiError } from "./api/client";
 import type { RegistrationData, RegistrationDay, RegistrationTeam } from "./registrationTypes";
 import { Shell, type Session } from "./CompetitionManager";
 import RoomCodes from "./RoomCodes";
+import DayTeamSheet from "./DayTeamSheet";
 import { clearStoredToken, getStoredToken } from "./authStorage";
 import { disableAdminPush } from "./AdminAlerts";
 import { Icon } from "./ui";
@@ -192,7 +193,7 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
     <header className="dr-head">
       <span className="dr-kicker">SCRIM DESK</span>
       <h1>Daily scrims</h1>
-      <p>Register teams, pick slots and manage the day’s room code from one place.</p>
+      <p>Register teams, pick slots and run the day’s room code and printable team sheet.</p>
     </header>
     <nav className="dr-tabs" id="dr-tabs" role="tablist" aria-label="Registration sections">
       <button type="button" role="tab" id="dr-tab-registration" aria-selected={tab === "registration"} aria-controls="dr-panel-registration" className={tab === "registration" ? "is-active" : ""} onClick={() => pickTab("registration")}>
@@ -201,13 +202,16 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
       </button>
       <button type="button" role="tab" id="dr-tab-room" aria-selected={tab === "room"} aria-controls="dr-panel-room" className={tab === "room" ? "is-active" : ""} onClick={() => pickTab("room")}>
         <span className="dr-tab-icon" aria-hidden="true"><Icon name="target" /></span>
-        <span className="dr-tab-copy"><b>Room code</b><small>One code for the day</small></span>
+        <span className="dr-tab-copy"><b>{data.can_override ? "Organizer desk" : "Day room"}</b><small>{data.can_override ? "Room code & team sheet" : "Room code & game times"}</small></span>
       </button>
     </nav>
     {days.length > 0 && day && <DayTabs days={days} currentId={day.day.id} onPick={setDayId} now={now} done={doneDays} />}
     {tab === "room" ? (
       <div className="dr-panel" id="dr-panel-room" role="tabpanel" aria-labelledby="dr-tab-room">
-        {day ? <RoomCodes token={token} dayId={day.day.id} organizer={data.can_override} /> : <p className="manage-notice">No event day is available for a room code yet.</p>}
+        {day ? <>
+          <RoomCodes token={token} dayId={day.day.id} organizer={data.can_override} />
+          {day.can_override && <DayTeamSheet day={day} />}
+        </> : <p className="manage-notice">No event day is available for a room code yet.</p>}
       </div>
     ) : (
       <div className="dr-panel" id="dr-panel-registration" role="tabpanel" aria-labelledby="dr-tab-registration">
