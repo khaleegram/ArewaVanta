@@ -18,9 +18,15 @@ function accountError(error: unknown): string {
   return "We couldn’t complete that request. Check your connection and try again.";
 }
 
+function AccountTabs({ active, next }: { active: "signin" | "create"; next: string }) {
+  return <nav className="account-tabs" aria-label="Account access">
+    <a href={`/sign-in?next=${encodeURIComponent(next)}`} aria-current={active === "signin" ? "page" : undefined}>Sign in</a>
+    <a href={`/create-account?next=${encodeURIComponent(next)}`} aria-current={active === "create" ? "page" : undefined}>Create account</a>
+  </nav>;
+}
+
 export function SignInPage() {
   const next = nextTarget();
-  const createHref = `/create-account?next=${encodeURIComponent(next)}`;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,6 +50,7 @@ export function SignInPage() {
   return <SiteFrame className="account-page">
     <div className="account-wrap">
       <section className="account-card" aria-labelledby="signin-title">
+        <AccountTabs active="signin" next={next} />
         <p className="account-eyebrow">AREWAVANTA ACCOUNTS</p>
         <h1 id="signin-title">Sign in<span>.</span></h1>
         <p className="account-copy">Sign in to manage your teams, account player pool and daily scrim registrations.</p>
@@ -82,7 +89,6 @@ export function SignInPage() {
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <p className="account-switch">New to ArewaVanta? <a href={createHref}>Create an account</a></p>
       </section>
     </div>
   </SiteFrame>;
@@ -90,7 +96,6 @@ export function SignInPage() {
 
 export function CreateAccountPage() {
   const next = nextTarget();
-  const signInHref = `/sign-in?next=${encodeURIComponent(next)}`;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -125,6 +130,7 @@ export function CreateAccountPage() {
   return <SiteFrame className="account-page">
     <div className="account-wrap">
       <section className="account-card" aria-labelledby="create-account-title">
+        <AccountTabs active="create" next={next} />
         <p className="account-eyebrow">NEW AREWAVANTA ACCOUNT</p>
         <h1 id="create-account-title">Create account<span>.</span></h1>
         <p className="account-copy">One account keeps your teams, player pool and daily scrim registrations together. After creating it, choose a team or create one for the day.</p>
@@ -185,7 +191,6 @@ export function CreateAccountPage() {
             {busy ? "Creating account…" : "Create account"}
           </button>
         </form>
-        <p className="account-switch">Already have an account? <a href={signInHref}>Sign in</a></p>
       </section>
     </div>
   </SiteFrame>;

@@ -149,8 +149,8 @@
 @media (max-width: 680px) {
   .manage-page .manage-bar .manage-wrap > span { display: none; }
   .manage-page .manage-bar .manage-wrap { gap: 0; }
-  .manage-page .manage-bar .manage-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); width: 100%; border: 0; padding: 0; gap: 5px; }
-  .manage-page .manage-nav a { justify-content: center; font-size: 11px; padding: 0 4px; min-height: 48px; }
+  .manage-page .manage-bar .manage-nav { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; border: 1px solid #d9e3d3; padding: 4px; gap: 4px; border-radius: 13px; }
+  .manage-page .manage-nav a { flex: 0 0 auto; justify-content: center; font-size: 11px; padding: 0 10px; min-height: 38px; }
   .crew-page { padding-top: 13px; }
   .crew-heading { align-items: flex-start; gap: 10px; margin-bottom: 21px; }
   .studio-shell .crew-heading h1 { font-size: 30px; letter-spacing: -1.1px; margin: 8px 0; }

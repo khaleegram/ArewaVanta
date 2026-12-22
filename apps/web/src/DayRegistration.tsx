@@ -5,6 +5,7 @@ import { Shell, type Session } from "./CompetitionManager";
 import RoomCodes from "./RoomCodes";
 import { clearStoredToken, getStoredToken } from "./authStorage";
 import { disableAdminPush } from "./AdminAlerts";
+import { Icon } from "./ui";
 import "./day-registration.css";
 
 const explain = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Try again.";
@@ -20,14 +21,21 @@ function countdown(iso: string, now: number): string {
   return days > 0 ? `${days}d ${hours}h left` : hours > 0 ? `${hours}h ${minutes % 60}m left` : `${minutes}m left`;
 }
 
+type DeskTab = "registration" | "room";
+const readDeskTab = (): DeskTab => window.location.hash === "#room" || new URLSearchParams(window.location.search).get("tab") === "room" ? "room" : "registration";
+
 function DayTabs({ days, currentId, onPick, now, done }: {
   days: RegistrationDay[]; currentId: string; onPick: (id: string) => void; now: number; done?: Set<string>;
 }) {
-  return <nav className="dr-days" aria-label="Day">{days.map((d) => {
-    const closed = !d.open || new Date(d.closes_at).getTime() <= now;
-    return <button type="button" key={d.day.id} className={`${d.day.id === currentId ? "is-current" : ""}${closed ? " is-closed" : ""}`} onClick={() => onPick(d.day.id)}>
-      <b>{dayName(d.day.date)}</b><small>{done?.has(d.day.id) ? "✓ Registered" : closed ? "Closed" : countdown(d.closes_at, now)}</small></button>;
-  })}</nav>;
+  return <div className="dr-daybar">
+    <span className="dr-daybar-label">Event day</span>
+    <nav className="dr-days" aria-label="Select event day">{days.map((d) => {
+      const closed = !d.open || new Date(d.closes_at).getTime() <= now;
+      const active = d.day.id === currentId;
+      return <button type="button" key={d.day.id} className={`${active ? "is-current" : ""}${closed ? " is-closed" : ""}`} aria-pressed={active} onClick={() => onPick(d.day.id)}>
+        <b>{dayName(d.day.date)}</b><small>{done?.has(d.day.id) ? "✓ Registered" : closed ? "Closed" : countdown(d.closes_at, now)}</small></button>;
+    })}</nav>
+  </div>;
 }
 
 function CreateTeamForm({ onCreate, canCancel, onCancel }: {
@@ -68,6 +76,7 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
   const [creatingTeam, setCreatingTeam] = useState(false);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState<DeskTab>(readDeskTab);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try { const { data: next } = await api.registration(token, signal); setData(next); setError(""); }
@@ -75,6 +84,11 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
   }, [token]);
   useEffect(() => { const c = new AbortController(); void load(c.signal); return () => c.abort(); }, [load]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const sync = () => setTab(readDeskTab());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   const days = data?.days ?? [];
   const day: RegistrationDay | undefined = days.find((d) => d.day.id === dayId) ?? days.find((d) => new Date(d.closes_at).getTime() > now) ?? days[0];
@@ -154,6 +168,13 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
     catch (e) { setError(explain(e)); }
     finally { setBusy(false); }
   }
+  function pickTab(next: DeskTab) {
+    setTab(next);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("tab");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${next === "room" ? "#room" : ""}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   const doneDays = new Set(days.filter((d) => team && d.mine.some((m) => m.squad_id === team.id)).map((d) => d.day.id));
   const toggle = (id: string) => setStarters((current) => {
     if (current.includes(id)) return current.filter((value) => value !== id);
@@ -168,9 +189,28 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
 
   const tz = day?.day.timezone ?? "Africa/Lagos";
   return <div className="dr-page">
-    <header><h1>Daily scrim registration</h1><p>Choose your team, pick a free slot and choose or add at least one player for that team. Slots are first come, first served each day.</p></header>
+    <header className="dr-head">
+      <span className="dr-kicker">SCRIM DESK</span>
+      <h1>Daily scrims</h1>
+      <p>Register teams, pick slots and manage the day’s room code from one place.</p>
+    </header>
+    <nav className="dr-tabs" id="dr-tabs" role="tablist" aria-label="Registration sections">
+      <button type="button" role="tab" id="dr-tab-registration" aria-selected={tab === "registration"} aria-controls="dr-panel-registration" className={tab === "registration" ? "is-active" : ""} onClick={() => pickTab("registration")}>
+        <span className="dr-tab-icon" aria-hidden="true"><Icon name="trophy" /></span>
+        <span className="dr-tab-copy"><b>Team registration</b><small>Teams, slots & players</small></span>
+      </button>
+      <button type="button" role="tab" id="dr-tab-room" aria-selected={tab === "room"} aria-controls="dr-panel-room" className={tab === "room" ? "is-active" : ""} onClick={() => pickTab("room")}>
+        <span className="dr-tab-icon" aria-hidden="true"><Icon name="target" /></span>
+        <span className="dr-tab-copy"><b>Room code</b><small>One code for the day</small></span>
+      </button>
+    </nav>
     {days.length > 0 && day && <DayTabs days={days} currentId={day.day.id} onPick={setDayId} now={now} done={doneDays} />}
-    {day && <RoomCodes token={token} dayId={day.day.id} />}
+    {tab === "room" ? (
+      <div className="dr-panel" id="dr-panel-room" role="tabpanel" aria-labelledby="dr-tab-room">
+        {day ? <RoomCodes token={token} dayId={day.day.id} organizer={data.can_override} /> : <p className="manage-notice">No event day is available for a room code yet.</p>}
+      </div>
+    ) : (
+      <div className="dr-panel" id="dr-panel-registration" role="tabpanel" aria-labelledby="dr-tab-registration">
     {day && <p className={`dr-lock${locked ? " is-closed" : ""}`}>{locked ? `Registration closed at ${clock(day.closes_at, tz)}.${day.can_override ? " You can still add or move teams as an organizer." : " Ask an organizer to add you."}` : `Closes at ${clock(day.closes_at, tz)} · ${countdown(day.closes_at, now)}`} · {day.registered} of {day.capacity} slots taken</p>}
     {error && <p className="dr-banner is-error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss">×</button></p>}
     {notice && <p className="dr-banner" role="status">{notice}</p>}
@@ -226,6 +266,8 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
         <button type="button" className="dr-go" disabled={!canEdit || busy || slot === null || selectedCount === 0 || (!!mine && !changed)} onClick={() => void save()}>{busy ? "…" : mine ? "Update" : "Register"}</button>
       </div>
     </>}
+      </div>
+    )}
   </div>;
 }
 
@@ -245,7 +287,7 @@ export default function DayRegistration() {
   }, []);
   useEffect(() => {
     if (checking || session) return;
-    const next = window.location.pathname + window.location.search;
+    const next = window.location.pathname + window.location.search + window.location.hash;
     window.location.replace(`/sign-in?next=${encodeURIComponent(next)}`);
   }, [checking, session]);
   const refreshSession = useCallback(async () => {
