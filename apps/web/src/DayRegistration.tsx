@@ -9,6 +9,8 @@ import "./day-registration.css";
 
 const explain = (error: unknown) => error instanceof ApiError ? error.message : "Something went wrong. Try again.";
 const STARTERS = 4;
+const savedTeamId = () => { try { return localStorage.getItem("register-team"); } catch { return null; } };
+const rememberTeam = (id: string) => { try { localStorage.setItem("register-team", id); } catch { /* the selected team still works for this visit */ } };
 const dayName = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 const clock = (iso: string, timeZone: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone });
 function countdown(iso: string, now: number): string {
@@ -58,7 +60,7 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [dayId, setDayId] = useState<string | null>(null);
-  const [teamId, setTeamId] = useState<string | null>(() => localStorage.getItem("register-team"));
+  const [teamId, setTeamId] = useState<string | null>(() => savedTeamId());
   const [slot, setSlot] = useState<number | null>(null);
   const [starters, setStarters] = useState<string[]>([]);
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -93,7 +95,7 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
 
   async function createTeam(name: string) {
     const { data: created } = await api.registrationCreateTeam(token, name);
-    localStorage.setItem("register-team", created.id);
+    rememberTeam(created.id);
     setTeamId(created.id);
     setCreatingTeam(false);
     await load();
@@ -179,7 +181,7 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
         if (e.target.value === "__new") { setCreatingTeam(true); return; }
         setCreatingTeam(false);
         setTeamId(e.target.value);
-        localStorage.setItem("register-team", e.target.value);
+        rememberTeam(e.target.value);
       }}>
         {data.teams.map((t) => <option key={t.id} value={t.id}>{t.name}{day?.mine.some((m) => m.squad_id === t.id) ? " ✓" : ""}</option>)}
         {!data.can_override && <option value="__new">＋ Create a new team</option>}
@@ -214,7 +216,7 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
 
       {day.can_override && day.unregistered && <details className="dr-board"><summary>Organizer board · {day.registered} registered · {day.unregistered.length} not yet</summary>
         <h3>Registered</h3><ul>{day.slots.filter((s) => s.registration).map((s) => <li key={s.slot}><b>{s.slot}</b> {s.registration!.team}<small>{s.registration!.starters?.length ? s.registration!.starters.map((p) => p.ign).join(", ") : "no starters named"}</small></li>)}</ul>
-        <h3>Not registered</h3><ul>{day.unregistered.map((t) => <li key={t.id}><button type="button" className="dr-linkish" onClick={() => { setCreatingTeam(false); setTeamId(t.id); localStorage.setItem("register-team", t.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t.name}</button><small>{t.owner ?? "no owner"}</small></li>)}</ul>
+        <h3>Not registered</h3><ul>{day.unregistered.map((t) => <li key={t.id}><button type="button" className="dr-linkish" onClick={() => { setCreatingTeam(false); setTeamId(t.id); rememberTeam(t.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t.name}</button><small>{t.owner ?? "no owner"}</small></li>)}</ul>
         <button type="button" className="dr-share" onClick={() => void shareLineup()}>Share lineup for WhatsApp</button>
         <p className="dr-note">To register a team for someone, pick it in the Team box above (admins see every team).</p></details>}
 
