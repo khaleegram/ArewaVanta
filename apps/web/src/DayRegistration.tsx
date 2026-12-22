@@ -175,7 +175,7 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
     {error && <p className="dr-banner is-error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss">×</button></p>}
     {notice && <p className="dr-banner" role="status">{notice}</p>}
 
-    <h2>1 · Your team</h2>
+    <div className="dr-team-head"><h2>1 · Your team</h2><a className="dr-manage-link" href="/manage/teams">Manage teams</a></div>
     {data.teams.length > 0 && <label className="dr-field">Choose a team
       <select value={showTeamForm ? "__new" : (team?.id ?? "")} onChange={(e) => {
         if (e.target.value === "__new") { setCreatingTeam(true); return; }

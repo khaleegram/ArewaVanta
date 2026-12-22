@@ -92,6 +92,24 @@ export type RosterMember = {
   ign: string;
   joined_at: string;
 };
+export type AccountTeam = {
+  id: string;
+  name: string;
+  slug: string;
+  clan_id: string;
+  clan: string | null;
+  owned: boolean;
+  status: string;
+  squad_number: number | null;
+  roster_count: number;
+  created_at: string | null;
+};
+export type AccountTeamDetail = AccountTeam & {
+  owner: string | null;
+  roster: RosterMember[];
+  pool: { id: string; ign: string }[];
+  upcoming: { day_id: string; date: string; event: string | null; slot: number }[];
+};
 export type ManagePerson = {
   id: string | number;
   name: string;

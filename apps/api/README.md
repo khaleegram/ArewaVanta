@@ -22,7 +22,7 @@ Keep the private key secret. Browser push requires a supported browser and HTTPS
 
 ## Daily registration and account player pools
 
-Accounts are created separately through `POST /api/v1/auth/register`; team creation is separate through `POST /api/v1/manage/registration/teams`. A team created by an account reuses that account's backing pool clan, so all teams under the account share players. `GET /api/v1/manage/registration` returns the account's manageable teams plus one `pool` of active players across them. A daily registration save must include at least one starter; `starter_names` can add new IGNs to the team and account pool while saving. The public `/api/v1/registration` board still lists team names only and never exposes starters.
+Accounts are created separately through `POST /api/v1/auth/register`; team creation is separate through `POST /api/v1/manage/registration/teams`. A team created by an account reuses that account's backing pool clan, so all teams under the account share players. `GET/POST /api/v1/manage/teams` and `GET/PATCH/DELETE /api/v1/manage/teams/{squad}` provide full account team CRUD; teams with recorded history are archived on delete so results stay intact. `GET /api/v1/manage/registration` returns the account's manageable teams plus one `pool` of active players across them. A daily registration save must include at least one starter; `starter_names` can add new IGNs to the team and account pool while saving. The public `/api/v1/registration` board still lists team names only and never exposes starters.
 
 ## Screenshot result import
 

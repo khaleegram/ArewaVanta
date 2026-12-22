@@ -3,6 +3,8 @@ import type { ChatAnswerEvent, ChatCard, ChatSummary, ChatThread } from "../chat
 import type { IntakeBoard, IntakeDraft, IntakeImpact, IntakeMemory, IntakeOp, IntakePublishResult } from "../intakeTypes";
 import type { AssistantThread, AssistantThreadSummary, AssistantMessageInput, AssistantProposalEdit } from "../assistantTypes";
 import type {
+  AccountTeam,
+  AccountTeamDetail,
   ApiData,
   ApiPage,
   AuthSession,
@@ -801,6 +803,16 @@ export const api = {
     request<ApiData<{ kind: string; active: boolean }[]>>(`/manage/events/${key(eventId)}/intake/rulings`, { token, method: "PUT", body: { kind, active } }),
   publicRegistration: (signal?: AbortSignal) =>
     request<ApiData<RegistrationData>>("/registration", { signal }),
+  accountTeams: (token: string, signal?: AbortSignal) =>
+    request<ApiData<AccountTeam[]>>("/manage/teams", { token, signal }),
+  accountTeam: (token: string, id: Id, signal?: AbortSignal) =>
+    request<ApiData<AccountTeamDetail>>(`/manage/teams/${key(id)}`, { token, signal }),
+  createAccountTeam: (token: string, name: string) =>
+    request<ApiData<AccountTeam>>("/manage/teams", { token, method: "POST", body: { name } }),
+  updateAccountTeam: (token: string, id: Id, name: string) =>
+    request<ApiData<AccountTeam>>(`/manage/teams/${key(id)}`, { token, method: "PATCH", body: { name } }),
+  deleteAccountTeam: (token: string, id: Id) =>
+    request<ApiData<{ deleted: boolean; archived: boolean; message: string }>>(`/manage/teams/${key(id)}`, { token, method: "DELETE" }),
   registration: (token: string, signal?: AbortSignal) =>
     request<ApiData<RegistrationData>>("/manage/registration", { token, signal }),
   registrationCreateTeam: (token: string, name: string) =>

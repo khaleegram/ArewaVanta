@@ -36,7 +36,7 @@ The mock browser checks require Google Chrome or `CHROME_PATH` pointing to a Chr
 
 For production configuration, deployment commands, backups, and the `/up` health check, see [the project deployment notes](../../README.md#production-deployment-notes). Account recovery is available at `/forgot-password` and `/reset-password`.
 
-`/sign-in` and `/create-account` are the dedicated account flow. `/register` is the signed-in daily scrim registration screen: choose an existing team or create a new one, pick a free slot for a match day, then choose players from the account pool or add new ones. At least one player is required for each team registration. New teams share the account's player pool; `/manage/directory` and the existing owner/organizer edit, cancel and override rules remain.
+`/sign-in` and `/create-account` are the dedicated account flow. `/manage/teams` is the signed-in account team manager: list teams, create a team, view roster/pool details, rename a team and delete it with confirmation. `/register` is the signed-in daily scrim registration screen: choose an existing team or create a new one, pick a free slot for a match day, then choose players from the account pool or add new ones. At least one player is required for each team registration. New teams share the account's player pool; `/manage/directory` and the existing owner/organizer edit, cancel and override rules remain.
 
 ## Presentation conventions
 

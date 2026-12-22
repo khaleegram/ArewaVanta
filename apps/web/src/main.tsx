@@ -14,6 +14,7 @@ import ResultManager from "./ResultManager";
 import CaptainInvite from "./CaptainInvite";
 import CompetitionOrganizerInvite from "./CompetitionOrganizerInvite";
 import { CreateAccountPage, SignInPage } from "./AccountFlow";
+import TeamManager from "./TeamManager";
 import {
   ForgotPasswordPage,
   ResetPasswordPage,
@@ -81,6 +82,7 @@ function renderRoute() {
   else if (path === "/manage/assistant" || path === "/assistant") page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><AssistantChat /></React.Suspense>;
   else if (managerCompetitionMatch) page = <CompetitionManager workspaceEventId={decodeURIComponent(managerCompetitionMatch[1])} />;
   else if (path === "/manage/competitions") page = <CompetitionManager />;
+  else if (path === "/manage/teams") page = <TeamManager />;
   else if (path === "/manage/directory") page = <DirectoryManager />;
   else if (path === "/sign-in") page = <SignInPage />;
   else if (path === "/create-account") page = <CreateAccountPage />;

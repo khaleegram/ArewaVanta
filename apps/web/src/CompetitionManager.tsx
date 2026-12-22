@@ -150,7 +150,7 @@ export function Shell({
   children: React.ReactNode;
   session: Session | null;
   onLogout: () => void;
-  section?: "competitions" | "directory" | "organizers" | "assistant" | "register";
+  section?: "competitions" | "directory" | "organizers" | "assistant" | "register" | "teams";
   overview?: boolean;
 }) {
   const organizer = !session || canAccessCompetitions(session.user);
@@ -196,6 +196,7 @@ export function Shell({
               </a>
             )}
             <a href="/manage/register" aria-current={section === "register" ? "page" : undefined}>Register</a>
+            {session && <a href="/manage/teams" aria-current={section === "teams" ? "page" : undefined}>{organizer ? "Teams" : "My teams"}</a>}
             {organizer && <a href="/manage/assistant" aria-current={section === "assistant" ? "page" : undefined}>Assistant</a>}
             <a
               href="/manage/directory"
