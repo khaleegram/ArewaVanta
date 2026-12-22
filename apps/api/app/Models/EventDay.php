@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['event_id', 'event_date', 'label', 'sort_order', 'registration_closes_at'])]
@@ -31,5 +32,10 @@ class EventDay extends Model
     public function matches(): HasMany
     {
         return $this->hasMany(CompetitionMatch::class)->orderBy('match_index');
+    }
+
+    public function room(): HasOne
+    {
+        return $this->hasOne(DayRoom::class, 'event_day_id');
     }
 }

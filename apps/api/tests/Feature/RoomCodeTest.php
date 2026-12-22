@@ -5,9 +5,8 @@ namespace Tests\Feature;
 use App\Domain\Notifications\PushDelivery;
 use App\Enums\Role;
 use App\Enums\RoleScope;
-use App\Models\CompetitionMatch;
+use App\Models\DayRoom;
 use App\Models\EventDay;
-use App\Models\MatchRoom;
 use App\Models\Player;
 use App\Models\RoleAssignment;
 use App\Models\User;
@@ -60,7 +59,7 @@ final class RoomCodeTest extends TestCase
 
     public function test_the_code_goes_to_captains_and_a_reminder_goes_to_everyone_else(): void
     {
-        [$organizer, $eventId, $matchId, $kano] = $this->competition();
+        [$organizer, $eventId, , $kano] = $this->competition();
         $kano->update(['status' => 'active']);
         $captain = User::factory()->create();
         RoleAssignment::factory()->for($captain)->create(['role' => Role::ClanCaptain->value, 'scope_type' => RoleScope::Clan->value, 'scope_id' => $kano->clan_id]);
@@ -73,7 +72,7 @@ final class RoomCodeTest extends TestCase
         $this->device('organizer-phone', $organizer, 'admin_push_subscriptions');
         $this->fakePush();
 
-        $this->actingAs($organizer, 'sanctum')->putJson("/api/v1/manage/rooms/matches/{$matchId}", ['code' => '482913', 'password' => 'scrim7'])->assertOk()->assertJsonPath('data.sent.captains', 1);
+        $this->actingAs($organizer, 'sanctum')->putJson("/api/v1/manage/rooms/days/{$day->id}", ['code' => '482913', 'password' => 'scrim7'])->assertOk()->assertJsonPath('data.sent.captains', 1);
 
         $this->assertCount(2, $this->sent);
         $this->assertStringContainsString('482913', $this->sent[0]['payload']['body']);
@@ -82,12 +81,13 @@ final class RoomCodeTest extends TestCase
         $this->assertStringNotContainsString('482913', $this->sent[1]['payload']['body']);
         $this->assertStringContainsString('captain will send it', $this->sent[1]['payload']['body']);
         $this->assertEqualsCanonicalizing(['https://fcm.googleapis.com/fcm/send/visitor-phone', 'https://fcm.googleapis.com/fcm/send/organizer-phone'], $this->sent[1]['endpoints']);
-        $this->assertNotSame('scrim7', DB::table('match_rooms')->value('password'), 'the password is stored encrypted');
+        $this->assertNotSame('scrim7', DB::table('day_rooms')->value('password'), 'the password is stored encrypted');
+        $this->assertSame(1, DayRoom::query()->where('event_day_id', $day->id)->count());
     }
 
     public function test_only_organizers_can_set_a_room_and_captains_see_it_only_after_it_is_sent(): void
     {
-        [$organizer, $eventId, $matchId, $kano] = $this->competition();
+        [$organizer, $eventId, , $kano] = $this->competition();
         $kano->update(['status' => 'active']);
         $captain = User::factory()->create();
         $kano->update(['captain_user_id' => $captain->id]);
@@ -97,18 +97,22 @@ final class RoomCodeTest extends TestCase
         $this->actingAs($captain, 'sanctum')->postJson("/api/v1/manage/registration/days/{$day->id}", ['squad_id' => $kano->id, 'slot_number' => 3, 'player_ids' => [$player->id]])->assertOk();
         $this->fakePush();
 
-        $this->actingAs($captain, 'sanctum')->putJson("/api/v1/manage/rooms/matches/{$matchId}", ['code' => '1'])->assertForbidden();
-        $this->actingAs($organizer, 'sanctum')->putJson("/api/v1/manage/rooms/matches/{$matchId}", ['code' => '777', 'notify' => false])->assertOk()->assertJsonPath('data.sent', null);
+        $this->actingAs($captain, 'sanctum')->putJson("/api/v1/manage/rooms/days/{$day->id}", ['code' => '1'])->assertForbidden();
+        $this->actingAs($organizer, 'sanctum')->putJson("/api/v1/manage/rooms/days/{$day->id}", ['code' => '777', 'notify' => false])->assertOk()->assertJsonPath('data.sent', null);
         $seen = $this->actingAs($captain, 'sanctum')->getJson('/api/v1/manage/rooms')->assertOk()->json('data');
         $this->assertSame([], $seen);
 
-        $this->actingAs($organizer, 'sanctum')->putJson("/api/v1/manage/rooms/matches/{$matchId}", ['code' => '777'])->assertOk();
+        $this->actingAs($organizer, 'sanctum')->putJson("/api/v1/manage/rooms/days/{$day->id}", ['code' => '777'])->assertOk();
         $seen = $this->actingAs($captain, 'sanctum')->getJson('/api/v1/manage/rooms')->assertOk()->json('data');
+        $this->assertCount(1, $seen, 'one room card per event day, not one per game');
+        $this->assertSame($day->id, $seen[0]['day_id']);
         $this->assertSame('777', $seen[0]['room']['code']);
         $this->assertFalse($seen[0]['can_edit']);
+        $this->assertCount(3, $seen[0]['games']);
+        $this->assertSame($day->event_date->copy()->addDay()->toDateString(), substr($seen[0]['last_game_at'], 0, 10), 'the same day room covers the midnight Blackout game');
         $outsider = User::factory()->create();
         $this->assertSame([], $this->actingAs($outsider, 'sanctum')->getJson('/api/v1/manage/rooms')->assertOk()->json('data'));
-        $this->assertSame(1, MatchRoom::query()->where('match_id', CompetitionMatch::query()->findOrFail($matchId)->id)->count());
+        $this->assertSame(1, DayRoom::query()->where('event_day_id', $day->id)->count());
     }
 
     public function test_anyone_can_turn_on_alerts_and_a_signed_in_device_is_remembered_as_theirs(): void

@@ -169,8 +169,8 @@ function Desk({ token, onRefreshSession }: { token: string; onRefreshSession: ()
   const tz = day?.day.timezone ?? "Africa/Lagos";
   return <div className="dr-page">
     <header><h1>Daily scrim registration</h1><p>Choose your team, pick a free slot and choose or add at least one player for that team. Slots are first come, first served each day.</p></header>
-    <RoomCodes token={token} />
     {days.length > 0 && day && <DayTabs days={days} currentId={day.day.id} onPick={setDayId} now={now} done={doneDays} />}
+    {day && <RoomCodes token={token} dayId={day.day.id} />}
     {day && <p className={`dr-lock${locked ? " is-closed" : ""}`}>{locked ? `Registration closed at ${clock(day.closes_at, tz)}.${day.can_override ? " You can still add or move teams as an organizer." : " Ask an organizer to add you."}` : `Closes at ${clock(day.closes_at, tz)} · ${countdown(day.closes_at, now)}`} · {day.registered} of {day.capacity} slots taken</p>}
     {error && <p className="dr-banner is-error" role="alert">{error}<button type="button" onClick={() => setError("")} aria-label="Dismiss">×</button></p>}
     {notice && <p className="dr-banner" role="status">{notice}</p>}

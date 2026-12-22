@@ -705,11 +705,15 @@ export type PublicLobby = {
 };
 
 export type RoomItem = {
-  match_id: Id;
+  day_id: Id;
   date: string;
-  game: number;
-  map: string;
+  label: string | null;
   event: string;
+  event_id: Id;
+  timezone: string;
+  first_game_at: string;
+  last_game_at: string;
+  games: { index: number; map: string; starts_at: string }[];
   room: { code: string; password: string | null; note: string | null; sent_at: string | null; sent_to: number } | null;
   can_edit: boolean;
 };

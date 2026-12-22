@@ -273,10 +273,10 @@ export const api = {
     request<void>("/push/subscriptions", { method: "DELETE", body: { endpoint } }),
   rooms: (token: string, signal?: AbortSignal) =>
     request<ApiData<RoomItem[]>>("/manage/rooms", { token, signal }),
-  roomSave: (token: string, matchId: string, body: { code: string; password: string; note: string; notify: boolean; every_captain: boolean }) =>
-    request<ApiData<{ code: string; sent: { captains: number; others: number; captain_devices: number; other_devices: number } | null }>>(`/manage/rooms/matches/${key(matchId)}`, { token, method: "PUT", body }),
-  roomDelete: (token: string, matchId: string) =>
-    request<void>(`/manage/rooms/matches/${key(matchId)}`, { token, method: "DELETE" }),
+  roomSave: (token: string, dayId: string, body: { code: string; password: string; note: string; notify: boolean; every_captain: boolean }) =>
+    request<ApiData<{ code: string; sent: { captains: number; others: number; captain_devices: number; other_devices: number } | null }>>(`/manage/rooms/days/${key(dayId)}`, { token, method: "PUT", body }),
+  roomDelete: (token: string, dayId: string) =>
+    request<void>(`/manage/rooms/days/${key(dayId)}`, { token, method: "DELETE" }),
   subscribePush: (token: string, body: unknown) =>
     request<{ message: string }>("/manage/push-subscriptions", {
       token,

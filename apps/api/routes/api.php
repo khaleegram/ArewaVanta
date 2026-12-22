@@ -130,8 +130,8 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/events/{event}/intake/aliases/{alias}', [IntakeController::class, 'forget'])->name('intake.aliases.destroy');
         Route::put('/events/{event}/intake/rulings', [IntakeController::class, 'rule'])->name('intake.rulings');
         Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
-        Route::put('/rooms/matches/{match}', [RoomController::class, 'update'])->middleware('throttle:20,1')->name('rooms.update');
-        Route::delete('/rooms/matches/{match}', [RoomController::class, 'destroy'])->name('rooms.destroy');
+        Route::put('/rooms/days/{day}', [RoomController::class, 'update'])->middleware('throttle:20,1')->name('rooms.update');
+        Route::delete('/rooms/days/{day}', [RoomController::class, 'destroy'])->name('rooms.destroy');
         Route::get('/registration', [DayRegistrationController::class, 'index'])->name('registration.index');
         Route::post('/registration/teams', [DayRegistrationController::class, 'createTeam'])->middleware('throttle:10,1')->name('registration.teams.store');
         Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');

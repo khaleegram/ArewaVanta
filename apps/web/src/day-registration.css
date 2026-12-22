@@ -49,6 +49,12 @@
 .rc-card header em { margin-left: auto; color: #8fe0b3; font: 700 12px Manrope, sans-serif; font-style: normal; }
 .rc-code { margin: 10px 0 0; font: 700 40px/1 "Barlow Condensed", sans-serif; letter-spacing: .06em; word-break: break-all; }
 .rc-pass { margin: 6px 0 0; color: #d6efe1; }
+.rc-games { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.rc-games li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, .16); color: #d6efe1; font-size: 12.5px; }
+.rc-games li b { min-width: 24px; color: #fff; font: 700 12px "Barlow Condensed", sans-serif; letter-spacing: .06em; }
+.rc-games li span { flex: 1; }
+.rc-games li small { color: #b7c7bd; font-size: 12px; }
+.rc-night { margin: 6px 0 0; color: #f4d58c; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
 .rc-fields { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rc-fields label { display: grid; gap: 4px; font: 700 12px Manrope, sans-serif; color: #b7c7bd; }
 .rc-fields .rc-wide { grid-column: 1 / -1; }
