@@ -65,7 +65,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <a className="site-register" href="/register">Register</a>
-        <a className="site-account" href="/manage/competitions" aria-label={signedIn ? "Your account" : "Sign in"}><SiteIcon name="user" size={19} /></a>
+        <a className="site-account" href={signedIn ? "/manage/competitions" : "/sign-in"} aria-label={signedIn ? "Your account" : "Sign in"}><SiteIcon name="user" size={19} /></a>
       </div>
     </header>
   );

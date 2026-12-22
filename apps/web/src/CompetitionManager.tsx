@@ -216,13 +216,22 @@ export function Shell({
 }
 export function SignIn({
   onSuccess,
+  eyebrow = "ORGANIZER & CLAN CAPTAIN ACCESS",
+  title = "Sign in",
+  intro = "Your account role determines which management tools you can use.",
+  createAccountHref,
 }: {
   onSuccess: (session: Session) => void;
+  eyebrow?: string;
+  title?: string;
+  intro?: string;
+  createAccountHref?: string;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const signupHref = createAccountHref ?? `/create-account?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -239,11 +248,11 @@ export function SignIn({
   }
   return (
     <section className="manage-login">
-      <p className="manage-eyebrow">ORGANIZER &amp; CLAN CAPTAIN ACCESS</p>
+      <p className="manage-eyebrow">{eyebrow}</p>
       <h1>
-        Sign in<span>.</span>
+        {title}<span>.</span>
       </h1>
-      <p>Your account role determines which management tools you can use.</p>
+      <p>{intro}</p>
       <form onSubmit={submit}>
         <label>
           Email
@@ -284,6 +293,7 @@ export function SignIn({
           {busy ? "Signing in…" : "Sign in"} <Icon name="arrow" />
         </button>
       </form>
+      <a className="manage-auth-link manage-create-account" href={signupHref}>New to ArewaVanta? Create an account</a>
     </section>
   );
 }

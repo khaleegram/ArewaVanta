@@ -39,8 +39,8 @@ final class SelfServiceTeams
 
         try {
             $squad = DB::transaction(function () use ($actor, $name): Squad {
-                $clan = $this->createBackingClan($actor, $name);
-                if (! $this->permissions->canManageAll($actor)) {
+                $clan = $this->accountClan($actor, $name);
+                if (! $this->permissions->canManageAll($actor) && ! $actor->hasRole(Role::ClanCaptain, RoleScope::Clan, $clan->id)) {
                     RoleAssignment::query()->create([
                         'user_id' => $actor->id,
                         'role' => Role::ClanCaptain->value,
@@ -54,7 +54,7 @@ final class SelfServiceTeams
                 $squad = new Squad([
                     'clan_id' => $clan->id,
                     'name' => $name,
-                    'squad_number' => 1,
+                    'squad_number' => ((int) $clan->squads()->max('squad_number')) + 1,
                     'slug' => $this->uniqueSlug($name, $id),
                     'tag' => null,
                     'status' => 'active',
@@ -88,6 +88,28 @@ final class SelfServiceTeams
         }
 
         return $squad;
+    }
+
+    /**
+     * An account's teams share one player pool. Reuse the clan behind its first team (or an
+     * existing captain role) so players added to one team are available to all its teams.
+     */
+    private function accountClan(User $actor, string $teamName): Clan
+    {
+        if (! $this->permissions->canManageAll($actor)) {
+            $ownedTeam = Squad::query()->where('captain_user_id', $actor->id)->orderBy('created_at')->orderBy('id')->first();
+            if ($ownedTeam !== null && ($clan = Clan::query()->find($ownedTeam->clan_id)) !== null) {
+                return $clan;
+            }
+            $role = RoleAssignment::query()->where('user_id', $actor->id)
+                ->where('role', Role::ClanCaptain->value)->where('scope_type', RoleScope::Clan->value)
+                ->orderBy('created_at')->orderBy('id')->first();
+            if ($role !== null && ($clan = Clan::query()->find($role->scope_id)) !== null) {
+                return $clan;
+            }
+        }
+
+        return $this->createBackingClan($actor, $teamName);
     }
 
     private function createBackingClan(User $actor, string $teamName): Clan

@@ -14,6 +14,7 @@ use App\Models\EventDay;
 use App\Models\EventSquad;
 use App\Models\MatchSquad;
 use App\Models\Player;
+use App\Models\RoleAssignment;
 use App\Models\Squad;
 use App\Models\SquadMembership;
 use App\Models\User;
@@ -84,8 +85,9 @@ final class DayRegistrations
     {
         abort_unless($this->canManageTeam($actor, $squad), 403, 'You do not run this team.');
         $override = $this->canOverride($actor, $day);
+        $poolClanIds = $this->poolClanIds($actor, $squad);
 
-        return DB::transaction(function () use ($actor, $day, $squad, $slot, $playerIds, $starterNames, $override): DayRegistration {
+        return DB::transaction(function () use ($actor, $day, $squad, $slot, $playerIds, $starterNames, $override, $poolClanIds): DayRegistration {
             $day = EventDay::query()->with('event')->lockForUpdate()->findOrFail($day->id);
             abort_if($day->event->skipped_at !== null, 409, 'This week is not being played.');
             abort_unless($override || $this->isOpen($day), 409, 'Registration for this day closed at '.$this->closesAt($day)->timezone($day->event->timezone ?: 'Africa/Lagos')->format('g:i A').'. Ask an organizer to add you.');
@@ -103,13 +105,16 @@ final class DayRegistrations
             if ($starterNames !== []) {
                 $playerIds = array_values(array_unique([
                     ...$playerIds,
-                    ...$this->resolveStarterNames($squad, $starterNames),
+                    ...$this->resolveStarterNames($squad, $starterNames, $poolClanIds),
                 ]));
                 if (count($playerIds) > (int) config('scrims.starters')) {
                     throw ValidationException::withMessages(['starter_names' => 'A team starts '.config('scrims.starters').' players. Everyone else in your pool counts as a sub.']);
                 }
             }
-            $this->assertStarters($day, $squad, $playerIds, $override);
+            if ($playerIds === []) {
+                throw ValidationException::withMessages(['player_ids' => 'Choose or add at least one player for this team before registering.']);
+            }
+            $this->assertStarters($day, $squad, $playerIds, $override, $poolClanIds);
 
             $registration = DayRegistration::query()->where('event_day_id', $day->id)->where('squad_id', $squad->id)->first();
             $before = $registration === null ? null : ['slot' => $registration->slot_number, 'starters' => $registration->starters()->pluck('player_id')->all()];
@@ -172,10 +177,11 @@ final class DayRegistrations
             'closes_at' => $this->closesAt($day)->toIso8601String(), 'open' => $this->isOpen($day), 'capacity' => $this->capacity($day), 'registered' => $registrations->count(), 'slots' => $slots];
     }
 
-    /** @param  list<string>  $names @return list<string> */
-    private function resolveStarterNames(Squad $squad, array $names): array
+    /** @param  list<string>  $names @param  list<string>  $poolClanIds @return list<string> */
+    private function resolveStarterNames(Squad $squad, array $names, array $poolClanIds = []): array
     {
         $ids = [];
+        $poolClanIds = $poolClanIds === [] ? [$squad->clan_id] : $poolClanIds;
         foreach ($names as $rawName) {
             if (! is_string($rawName)) {
                 continue;
@@ -187,7 +193,7 @@ final class DayRegistrations
             if (mb_strlen($name) > 100) {
                 throw ValidationException::withMessages(['starter_names' => 'A starter name can be at most 100 characters.']);
             }
-            $player = Player::query()->where('clan_id', $squad->clan_id)->where('status', 'active')
+            $player = Player::query()->whereIn('clan_id', $poolClanIds)->where('status', 'active')
                 ->whereRaw('LOWER(current_ign) = ?', [Str::lower($name)])->orderBy('id')->first();
             if ($player === null) {
                 $player = Player::query()->create([
@@ -203,8 +209,30 @@ final class DayRegistrations
         return array_values(array_unique($ids));
     }
 
-    /** @param  list<string>  $playerIds */
-    private function assertStarters(EventDay $day, Squad $squad, array $playerIds, bool $override): void
+    /** @return list<string> The clans whose players make up this account's player pool. */
+    public function accountPoolClanIds(User $actor): array
+    {
+        if ($this->organization->canManageAll($actor)) {
+            return Squad::query()->where('status', 'active')->pluck('clan_id')->unique()->values()->all();
+        }
+
+        $owned = Squad::query()->where('captain_user_id', $actor->id)->pluck('clan_id');
+        $captained = RoleAssignment::query()->where('user_id', $actor->id)
+            ->where('role', Role::ClanCaptain->value)->where('scope_type', RoleScope::Clan->value)
+            ->pluck('scope_id');
+        $managed = $this->teamsFor($actor)->pluck('clan_id');
+
+        return $owned->merge($captained)->merge($managed)->filter()->unique()->values()->all();
+    }
+
+    /** @return list<string> */
+    private function poolClanIds(User $actor, Squad $squad): array
+    {
+        return collect($this->accountPoolClanIds($actor))->push($squad->clan_id)->unique()->values()->all();
+    }
+
+    /** @param  list<string>  $playerIds @param  list<string>  $poolClanIds */
+    private function assertStarters(EventDay $day, Squad $squad, array $playerIds, bool $override, array $poolClanIds): void
     {
         if ($playerIds === []) {
             return;
@@ -215,8 +243,8 @@ final class DayRegistrations
             if ($player === null || $player->status !== 'active') {
                 throw ValidationException::withMessages(['player_ids' => 'One of those players is not available.']);
             }
-            if (! $override && $player->clan_id !== $squad->clan_id) {
-                throw ValidationException::withMessages(['player_ids' => "{$player->current_ign} is not in your player pool."]);
+            if (! $override && ! in_array($player->clan_id, $poolClanIds, true)) {
+                throw ValidationException::withMessages(['player_ids' => "{$player->current_ign} is not in your account player pool."]);
             }
             $elsewhere = DayRegistrationPlayer::query()->with('registration.squad:id,name')->where('event_day_id', $day->id)->where('player_id', $id)
                 ->whereHas('registration', fn ($q) => $q->where('squad_id', '!=', $squad->id))->first();

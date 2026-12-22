@@ -8,6 +8,7 @@ use App\Enums\RoleScope;
 use App\Models\CompetitionMatch;
 use App\Models\EventDay;
 use App\Models\MatchRoom;
+use App\Models\Player;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -65,7 +66,8 @@ final class RoomCodeTest extends TestCase
         RoleAssignment::factory()->for($captain)->create(['role' => Role::ClanCaptain->value, 'scope_type' => RoleScope::Clan->value, 'scope_id' => $kano->clan_id]);
         $kano->update(['captain_user_id' => $captain->id]);
         $day = EventDay::query()->where('event_id', $eventId)->firstOrFail();
-        $this->actingAs($captain, 'sanctum')->postJson("/api/v1/manage/registration/days/{$day->id}", ['squad_id' => $kano->id, 'slot_number' => 3, 'player_ids' => []])->assertOk();
+        $player = Player::query()->where('current_ign', 'GrBtness')->firstOrFail();
+        $this->actingAs($captain, 'sanctum')->postJson("/api/v1/manage/registration/days/{$day->id}", ['squad_id' => $kano->id, 'slot_number' => 3, 'player_ids' => [$player->id]])->assertOk();
         $this->device('captain-phone', $captain);
         $this->device('visitor-phone', null);
         $this->device('organizer-phone', $organizer, 'admin_push_subscriptions');
@@ -91,7 +93,8 @@ final class RoomCodeTest extends TestCase
         $kano->update(['captain_user_id' => $captain->id]);
         $day = EventDay::query()->where('event_id', $eventId)->firstOrFail();
         $day->update(['event_date' => now('Africa/Lagos')->toDateString()]);
-        $this->actingAs($captain, 'sanctum')->postJson("/api/v1/manage/registration/days/{$day->id}", ['squad_id' => $kano->id, 'slot_number' => 3, 'player_ids' => []])->assertOk();
+        $player = Player::query()->where('current_ign', 'GrBtness')->firstOrFail();
+        $this->actingAs($captain, 'sanctum')->postJson("/api/v1/manage/registration/days/{$day->id}", ['squad_id' => $kano->id, 'slot_number' => 3, 'player_ids' => [$player->id]])->assertOk();
         $this->fakePush();
 
         $this->actingAs($captain, 'sanctum')->putJson("/api/v1/manage/rooms/matches/{$matchId}", ['code' => '1'])->assertForbidden();

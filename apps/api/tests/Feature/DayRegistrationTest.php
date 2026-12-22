@@ -65,44 +65,49 @@ final class DayRegistrationTest extends TestCase
     public function test_slots_are_first_come_and_a_player_starts_for_one_team_a_day(): void
     {
         [, $day, $kano, $sokoto, $kanoCaptain, $sokotoCaptain] = $this->setUpDay();
+        $grb = Player::query()->where('current_ign', 'GrBtness')->firstOrFail();
         $silky = Player::query()->where('current_ign', 'SILKY')->firstOrFail();
-        $this->register($kanoCaptain, $day, $kano, 3)->assertOk();
 
-        $this->register($sokotoCaptain, $day, $sokoto, 3)->assertStatus(422)->assertJsonValidationErrors('slot_number');
+        $this->register($kanoCaptain, $day, $kano, 3)->assertStatus(422)->assertJsonValidationErrors('player_ids');
+        $this->register($kanoCaptain, $day, $kano, 3, [$grb->id])->assertOk();
+        $this->register($sokotoCaptain, $day, $sokoto, 3, [$silky->id])->assertStatus(422)->assertJsonValidationErrors('slot_number');
         $this->register($sokotoCaptain, $day, $sokoto, 4, [$silky->id])->assertOk();
-        $this->register($kanoCaptain, $day, $kano, 9)->assertOk();
-        $this->register($sokotoCaptain, $day, $sokoto, 3)->assertOk();
+        $this->register($kanoCaptain, $day, $kano, 9, [$grb->id])->assertOk();
+        $this->register($sokotoCaptain, $day, $sokoto, 3, [$silky->id])->assertOk();
         $this->assertDatabaseHas('day_registrations', ['squad_id' => $kano->id, 'slot_number' => 9]);
 
         $this->register($kanoCaptain, $day, $kano, 9, [$silky->id])->assertStatus(422)->assertJsonValidationErrors('player_ids');
         $this->register($kanoCaptain, $day, $kano, 9, ['a', 'b', 'c', 'd', 'e'])->assertStatus(422);
-        $this->register($kanoCaptain, $day, $sokoto, 5)->assertForbidden();
+        $this->register($kanoCaptain, $day, $sokoto, 5, [$silky->id])->assertForbidden();
     }
 
     public function test_registration_locks_before_the_first_game_but_organizers_can_still_step_in(): void
     {
         [$organizer, $day, $kano, , $kanoCaptain] = $this->setUpDay();
-        $this->register($kanoCaptain, $day, $kano, 2)->assertOk();
+        $grb = Player::query()->where('current_ign', 'GrBtness')->firstOrFail();
+        $this->register($kanoCaptain, $day, $kano, 2, [$grb->id])->assertOk();
 
         $this->travelTo($day->event_date->copy()->setTime(22, 29, 0)->shiftTimezone($day->event->timezone));
-        $this->register($kanoCaptain, $day, $kano, 5)->assertOk();
+        $this->register($kanoCaptain, $day, $kano, 5, [$grb->id])->assertOk();
         $this->travelTo($day->event_date->copy()->setTime(22, 31, 0)->shiftTimezone($day->event->timezone));
-        $this->register($kanoCaptain, $day, $kano, 6)->assertStatus(409);
+        $this->register($kanoCaptain, $day, $kano, 6, [$grb->id])->assertStatus(409);
         $this->actingAs($kanoCaptain, 'sanctum')->deleteJson("/api/v1/manage/registration/days/{$day->id}/squads/{$kano->id}")->assertStatus(409);
-        $this->register($organizer, $day, $kano, 6)->assertOk();
+        $this->register($organizer, $day, $kano, 6, [$grb->id])->assertOk();
         $this->assertDatabaseHas('day_registrations', ['squad_id' => $kano->id, 'slot_number' => 6]);
     }
 
     public function test_cancelling_removes_the_team_from_the_days_games_and_frees_the_slot(): void
     {
         [, $day, $kano, $sokoto, $kanoCaptain, $sokotoCaptain] = $this->setUpDay();
-        $this->register($kanoCaptain, $day, $kano, 11)->assertOk();
+        $grb = Player::query()->where('current_ign', 'GrBtness')->firstOrFail();
+        $silky = Player::query()->where('current_ign', 'SILKY')->firstOrFail();
+        $this->register($kanoCaptain, $day, $kano, 11, [$grb->id])->assertOk();
 
         $this->actingAs($kanoCaptain, 'sanctum')->deleteJson("/api/v1/manage/registration/days/{$day->id}/squads/{$kano->id}")->assertOk();
 
         $this->assertSame(0, MatchSquad::query()->where('squad_id', $kano->id)->count());
         $this->assertDatabaseMissing('day_registrations', ['squad_id' => $kano->id]);
-        $this->register($sokotoCaptain, $day, $sokoto, 11)->assertOk();
+        $this->register($sokotoCaptain, $day, $sokoto, 11, [$silky->id])->assertOk();
     }
 
     public function test_the_upcoming_wipe_clears_permanent_slots_but_not_weeks_with_results(): void

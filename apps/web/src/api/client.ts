@@ -491,7 +491,6 @@ export const api = {
     email: string;
     password: string;
     password_confirmation: string;
-    team_name?: string;
   }, signal?: AbortSignal) =>
     request<ApiData<AuthSession>>("/auth/register", {
       method: "POST",

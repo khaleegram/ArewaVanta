@@ -13,6 +13,7 @@ import { AppUpdateNotice, startAppUpdates } from "./AppUpdates";
 import ResultManager from "./ResultManager";
 import CaptainInvite from "./CaptainInvite";
 import CompetitionOrganizerInvite from "./CompetitionOrganizerInvite";
+import { CreateAccountPage, SignInPage } from "./AccountFlow";
 import {
   ForgotPasswordPage,
   ResetPasswordPage,
@@ -81,6 +82,8 @@ function renderRoute() {
   else if (managerCompetitionMatch) page = <CompetitionManager workspaceEventId={decodeURIComponent(managerCompetitionMatch[1])} />;
   else if (path === "/manage/competitions") page = <CompetitionManager />;
   else if (path === "/manage/directory") page = <DirectoryManager />;
+  else if (path === "/sign-in") page = <SignInPage />;
+  else if (path === "/create-account") page = <CreateAccountPage />;
   else if (path === "/captain-invite") page = <CaptainInvite />;
   else if (path === "/competition-organizer-invite") page = <CompetitionOrganizerInvite />;
   else if (path === "/forgot-password") page = <ForgotPasswordPage />;
@@ -113,6 +116,8 @@ function renderRoute() {
   );
 
   const privateRoute = path.startsWith("/manage/") || [
+    "/sign-in",
+    "/create-account",
     "/captain-invite",
     "/competition-organizer-invite",
     "/forgot-password",
@@ -127,8 +132,8 @@ function renderRoute() {
     });
   } else if (path === "/register") {
     applyPageSeo({
-      title: "Register your team | ArewaVanta",
-      description: "Create your team online and claim a free slot for the next ArewaVanta competition day.",
+      title: "Daily scrim registration | ArewaVanta",
+      description: "Sign in to choose your team, pick a free daily slot and choose players from your account pool.",
       path,
     });
   } else if (![

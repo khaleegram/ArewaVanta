@@ -31,23 +31,29 @@ final class OpenDayRegistrationTest extends TestCase
         return [$day, $kano];
     }
 
-    /** @return array{token: string, user: User, squad: Squad} */
-    private function signUpWithTeam(string $teamName, string $email = 'captain@example.com'): array
+    /** @return array{token: string, user: User} */
+    private function account(string $email = 'captain@example.com'): array
     {
         $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'New Captain',
             'email' => $email,
             'password' => 'a sufficiently long password',
             'password_confirmation' => 'a sufficiently long password',
-            'team_name' => $teamName,
         ])->assertCreated();
 
         $this->app['auth']->forgetGuards();
-        $token = (string) $response->json('data.token');
-        $user = User::query()->findOrFail($response->json('data.user.id'));
-        $squad = Squad::query()->where('name', $teamName)->firstOrFail();
 
-        return ['token' => $token, 'user' => $user, 'squad' => $squad];
+        return ['token' => (string) $response->json('data.token'), 'user' => User::query()->findOrFail($response->json('data.user.id'))];
+    }
+
+    /** @return array{id: string, clan_id: string, name: string} */
+    private function createTeam(string $token, string $name): array
+    {
+        return $this->withToken($token)->postJson('/api/v1/manage/registration/teams', ['name' => $name])
+            ->assertCreated()
+            ->assertJsonPath('data.name', $name)
+            ->assertJsonPath('data.owned', true)
+            ->json('data');
     }
 
     public function test_the_public_registration_board_lists_open_days_without_requiring_an_account(): void
@@ -61,84 +67,110 @@ final class OpenDayRegistrationTest extends TestCase
         $this->assertArrayHasKey('registration', $response->json('data.days.0.slots.0'));
     }
 
-    public function test_a_visitor_can_sign_up_and_register_their_new_team_with_starter_names(): void
+    public function test_account_creation_only_creates_an_account_and_team_creation_is_separate(): void
     {
         [$day] = $this->openDay();
-        $account = $this->signUpWithTeam('New Stars');
-        $squad = $account['squad'];
+        $account = $this->account();
         $user = $account['user'];
+        $this->assertCount(0, $user->roleAssignments);
+        $this->assertSame(0, Squad::query()->where('captain_user_id', $user->id)->count());
 
+        $created = $this->createTeam($account['token'], 'Shooting Stars');
+        $squad = Squad::query()->findOrFail($created['id']);
         $this->assertSame($user->id, $squad->captain_user_id);
         $this->assertSame('active', $squad->status);
-        $this->assertNotNull(Clan::query()->find($squad->clan_id));
-        $this->assertTrue($user->hasRole(Role::ClanCaptain, RoleScope::Clan, $squad->clan_id));
+        $this->assertTrue($user->fresh()->hasRole(Role::ClanCaptain, RoleScope::Clan, $created['clan_id']));
 
         $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
-            'squad_id' => $squad->id,
-            'slot_number' => 5,
-            'player_ids' => [],
-            'starter_names' => ['Alpha', 'Bravo', ''],
+            'squad_id' => $created['id'], 'slot_number' => 8, 'player_ids' => ['missing'],
+        ])->assertUnprocessable();
+    }
+
+    public function test_all_teams_under_an_account_share_one_player_pool(): void
+    {
+        [$day] = $this->openDay();
+        $account = $this->account();
+        $first = $this->createTeam($account['token'], 'Night Owls');
+        $second = $this->createTeam($account['token'], 'Dawn Wolves');
+
+        $this->assertSame($first['clan_id'], $second['clan_id'], 'new teams reuse the account pool');
+
+        $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $first['id'], 'slot_number' => 5, 'player_ids' => [], 'starter_names' => ['Alpha', 'Bravo'],
         ])->assertOk()->assertJsonPath('data.slot', 5);
 
-        $starters = Player::query()->where('clan_id', $squad->clan_id)->where('status', 'active')->orderBy('current_ign')->pluck('current_ign')->all();
-        $this->assertSame(['Alpha', 'Bravo'], $starters);
-        $this->assertSame(2, SquadMembership::query()->where('squad_id', $squad->id)->whereNull('left_at')->count());
-        $this->assertSame(2, DayRegistrationPlayer::query()->where('event_day_id', $day->id)->count());
+        $pool = $this->withToken($account['token'])->getJson('/api/v1/manage/registration')->assertOk()->json('data.pool');
+        $this->assertSame(['Alpha', 'Bravo'], collect($pool)->pluck('ign')->sort()->values()->all());
+        $alpha = collect($pool)->firstWhere('ign', 'Alpha');
+        $this->assertNotNull($alpha);
 
-        $board = $this->getJson('/api/v1/manage/registration')->assertOk()->json('data');
-        $this->assertSame('New Stars', $board['teams'][0]['name']);
-        $this->assertSame(5, $board['days'][0]['mine'][0]['slot']);
-        $this->assertSame(['Alpha', 'Bravo'], collect($board['teams'][0]['pool'])->pluck('ign')->sort()->values()->all());
+        $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $second['id'], 'slot_number' => 6, 'player_ids' => [], 'starter_names' => ['Charlie'],
+        ])->assertOk()->assertJsonPath('data.slot', 6);
+        $pool = $this->withToken($account['token'])->getJson('/api/v1/manage/registration')->assertOk()->json('data.pool');
+        $this->assertContains('Charlie', collect($pool)->pluck('ign')->all());
 
-        $this->app['auth']->forgetGuards();
-        $this->flushHeaders();
-        $public = $this->getJson('/api/v1/registration')->assertOk();
-        $this->assertSame('New Stars', $public->json('data.days.0.slots.4.registration.team'));
-        $this->assertStringNotContainsString('Alpha', (string) $public->getContent());
-        $this->assertStringNotContainsString('Bravo', (string) $public->getContent());
+        $this->withToken($account['token'])->deleteJson("/api/v1/manage/registration/days/{$day->id}/squads/{$first['id']}")->assertOk();
+        $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $second['id'], 'slot_number' => 6, 'player_ids' => [$alpha['id']],
+        ])->assertOk()->assertJsonPath('data.player_ids', [$alpha['id']]);
     }
 
-    public function test_a_signed_in_visitor_without_a_team_can_create_one_from_registration(): void
+    public function test_account_pool_spans_existing_teams_in_different_clans(): void
     {
         [$day] = $this->openDay();
-        $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
+        $account = $this->account();
+        $first = $this->createTeam($account['token'], 'Pool Alpha');
+        $otherClan = Clan::factory()->create(['name' => 'Existing Team Clan', 'tag' => 'ETC']);
+        $otherTeam = Squad::factory()->create([
+            'clan_id' => $otherClan->id, 'name' => 'Pool Beta', 'squad_number' => 1,
+            'status' => 'active', 'captain_user_id' => $account['user']->id,
+        ]);
+        $player = Player::factory()->create(['clan_id' => $first['clan_id'], 'current_ign' => 'Pool Star']);
 
-        $response = $this->withToken($token)->postJson('/api/v1/manage/registration/teams', ['name' => 'Shooting Stars'])
-            ->assertCreated()
-            ->assertJsonPath('data.name', 'Shooting Stars')
-            ->assertJsonPath('data.owned', true);
-        $squadId = (string) $response->json('data.id');
+        $pool = $this->withToken($account['token'])->getJson('/api/v1/manage/registration')->assertOk()->json('data.pool');
+        $this->assertContains($player->id, collect($pool)->pluck('id')->all());
 
-        $this->assertTrue($user->fresh()->hasRole(Role::ClanCaptain, RoleScope::Clan, $response->json('data.clan_id')));
-        $this->withToken($token)->postJson("/api/v1/manage/registration/days/{$day->id}", [
-            'squad_id' => $squadId,
-            'slot_number' => 8,
-            'player_ids' => [],
-        ])->assertOk()->assertJsonPath('data.slot', 8);
+        $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $otherTeam->id, 'slot_number' => 9, 'player_ids' => [$player->id],
+        ])->assertOk()->assertJsonPath('data.player_ids', [$player->id]);
     }
 
-    public function test_team_names_remain_unique_and_other_accounts_cannot_manage_the_new_team(): void
+    public function test_daily_registration_requires_a_team_and_at_least_one_player(): void
     {
         [$day] = $this->openDay();
-        $first = $this->signUpWithTeam('Night Owls', 'first@example.com');
-        $this->app['auth']->forgetGuards();
+        $account = $this->account();
+        $team = $this->createTeam($account['token'], 'No Empty Lineups');
 
-        $this->postJson('/api/v1/auth/register', [
-            'name' => 'Second Captain',
-            'email' => 'second@example.com',
-            'password' => 'a sufficiently long password',
-            'password_confirmation' => 'a sufficiently long password',
-            'team_name' => 'Night Owls',
-        ])->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $team['id'], 'slot_number' => 4, 'player_ids' => [],
+        ])->assertUnprocessable()->assertJsonValidationErrors('player_ids');
+
+        $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $team['id'], 'slot_number' => 4, 'player_ids' => [], 'starter_names' => ['', '   '],
+        ])->assertUnprocessable()->assertJsonValidationErrors('player_ids');
+
+        $this->withToken($account['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $team['id'], 'slot_number' => 4, 'player_ids' => [], 'starter_names' => ['Charlie'],
+        ])->assertOk()->assertJsonPath('data.slot', 4);
+
+        $this->assertSame(1, Player::query()->where('clan_id', $team['clan_id'])->where('current_ign', 'Charlie')->count());
+        $this->assertSame(1, DayRegistrationPlayer::query()->where('event_day_id', $day->id)->count());
+        $this->assertSame(1, SquadMembership::query()->where('squad_id', $team['id'])->whereNull('left_at')->count());
+    }
+
+    public function test_team_names_remain_unique_and_other_accounts_cannot_manage_a_new_team(): void
+    {
+        [$day] = $this->openDay();
+        $first = $this->account('first@example.com');
+        $team = $this->createTeam($first['token'], 'Night Owls');
         $this->assertSame(1, Squad::query()->where('name', 'Night Owls')->count());
-        $this->assertDatabaseMissing('users', ['email' => 'second@example.com']);
 
-        $intruder = User::factory()->create();
-        $this->withToken($intruder->createToken('test')->plainTextToken)->postJson("/api/v1/manage/registration/days/{$day->id}", [
-            'squad_id' => $first['squad']->id,
-            'slot_number' => 4,
-            'player_ids' => [],
+        $second = $this->account('second@example.com');
+        $this->withToken($second['token'])->postJson('/api/v1/manage/registration/teams', ['name' => 'Night Owls'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->withToken($second['token'])->postJson("/api/v1/manage/registration/days/{$day->id}", [
+            'squad_id' => $team['id'], 'slot_number' => 4, 'player_ids' => [],
         ])->assertForbidden();
     }
 

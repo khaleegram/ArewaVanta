@@ -33,6 +33,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/sign-in",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/create-account",
+      "destination": "/index.html"
+    },
+    {
       "source": "/captain-invite",
       "destination": "/index.html"
     },

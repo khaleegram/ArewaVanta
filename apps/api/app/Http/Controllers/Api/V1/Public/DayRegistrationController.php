@@ -23,6 +23,7 @@ final class DayRegistrationController extends Controller
         return response()->json(['data' => [
             'can_override' => false,
             'teams' => [],
+            'pool' => [],
             'days' => $days->map(fn (EventDay $day): array => $this->registrations->board($day, false) + [
                 'can_override' => false,
                 'mine' => [],

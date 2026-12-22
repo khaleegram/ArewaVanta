@@ -20,9 +20,9 @@ docker compose exec api php -r 'require "vendor/autoload.php"; print_r(\Minishli
 
 Keep the private key secret. Browser push requires a supported browser and HTTPS (or localhost); each user opts in on each device. On iPhone or iPad, install ArewaVanta from Safari’s Share menu using **Add to Home Screen**, open the installed app, then enable notifications from Activity. iOS/iPadOS 16.4 or later is required for Home Screen web push. In-app activity remains available when push is not configured or delivery fails. Apply new migrations with `docker compose exec api php artisan migrate`.
 
-## Open team registration
+## Daily registration and account player pools
 
-`GET /api/v1/registration` is a public slot board for open public competition days; it returns team names only and never exposes starters. Anyone can register online without an organizer invite: `POST /api/v1/auth/register` accepts an optional `team_name` to create the account and a team they own in the same request, and a signed-in visitor without a team can use `POST /api/v1/manage/registration/teams`. Registration saves accept optional `starter_names` alongside `player_ids`; typed IGNs are created in the team's own player pool for that registration.
+Accounts are created separately through `POST /api/v1/auth/register`; team creation is separate through `POST /api/v1/manage/registration/teams`. A team created by an account reuses that account's backing pool clan, so all teams under the account share players. `GET /api/v1/manage/registration` returns the account's manageable teams plus one `pool` of active players across them. A daily registration save must include at least one starter; `starter_names` can add new IGNs to the team and account pool while saving. The public `/api/v1/registration` board still lists team names only and never exposes starters.
 
 ## Screenshot result import
 

@@ -21,7 +21,7 @@ class DayRegistrationController extends Controller
     {
         $user = $request->user();
         $teams = $this->registrations->teamsFor($user);
-        $pools = Player::query()->where('status', 'active')->whereIn('clan_id', $teams->pluck('clan_id')->unique())->orderBy('current_ign')->get(['id', 'clan_id', 'current_ign'])->groupBy('clan_id');
+        $pools = Player::query()->where('status', 'active')->whereIn('clan_id', $this->registrations->accountPoolClanIds($user))->orderBy('current_ign')->get(['id', 'clan_id', 'current_ign']);
         $days = EventDay::query()->with('event')->whereDate('event_date', '>=', now()->subDay()->toDateString())->whereDate('event_date', '<=', now()->addDays(10)->toDateString())
             ->whereHas('event', fn ($q) => $q->whereNull('skipped_at')->whereNull('deleted_at'))->orderBy('event_date')->get()
             ->filter(fn (EventDay $day): bool => $day->event->visibility === 'public' || $this->registrations->canOverride($user, $day))->values();
@@ -30,8 +30,8 @@ class DayRegistrationController extends Controller
 
         return response()->json(['data' => [
             'can_override' => $days->contains(fn (EventDay $day): bool => $this->registrations->canOverride($user, $day)),
-            'teams' => $teams->map(fn (Squad $team): array => ['id' => $team->id, 'name' => $team->name, 'clan_id' => $team->clan_id, 'clan' => $team->clan?->name, 'owned' => $team->captain_user_id === $user->id,
-                'pool' => $pools->get($team->clan_id, collect())->map(fn ($p): array => ['id' => $p->id, 'ign' => $p->current_ign])->values()->all()])->all(),
+            'teams' => $teams->map(fn (Squad $team): array => ['id' => $team->id, 'name' => $team->name, 'clan_id' => $team->clan_id, 'clan' => $team->clan?->name, 'owned' => $team->captain_user_id === $user->id])->all(),
+            'pool' => $pools->map(fn (Player $player): array => ['id' => $player->id, 'ign' => $player->current_ign, 'clan_id' => $player->clan_id])->all(),
             'days' => $days->map(function (EventDay $day) use ($user, $mine, $everyTeam): array {
                 $organizer = $this->registrations->canOverride($user, $day);
                 $board = $this->registrations->board($day, $organizer);
@@ -56,7 +56,7 @@ class DayRegistrationController extends Controller
 
         return response()->json(['data' => [
             'id' => $team->id, 'name' => $team->name, 'clan_id' => $team->clan_id, 'clan' => $team->clan?->name,
-            'owned' => $team->captain_user_id === $request->user()->id, 'pool' => [],
+            'owned' => $team->captain_user_id === $request->user()->id,
         ]], 201);
     }
 
