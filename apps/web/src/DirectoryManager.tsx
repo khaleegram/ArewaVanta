@@ -943,7 +943,7 @@ function Captains({
         role.scope_id === clan.id,
     );
   const isTeamCaptain = (person: ManagePerson) =>
-    person.roles.some((role) => role.role === "organizer" || role.role === "platform_admin");
+    person.roles.some((role) => role.role === "organizer" || role.role === "platform_admin" || role.role === "super_admin");
   async function change(person: ManagePerson) {
     const role = assigned(person);
     if (

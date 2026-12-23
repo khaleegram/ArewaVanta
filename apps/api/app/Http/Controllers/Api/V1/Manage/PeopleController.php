@@ -43,7 +43,7 @@ final class PeopleController extends Controller
                 ->orWhereRaw('LOWER(email) LIKE ?', ['%'.$term.'%'])))
             ->when(! $actor->isPlatformAdmin() && $term === '', fn ($query) => $query->whereHas('roleAssignments', fn ($roles) => $roles
                 ->where(function ($roles) use ($clanId): void {
-                    $roles->whereIn('role', [Role::Organizer->value, Role::PlatformAdmin->value])
+                    $roles->whereIn('role', [Role::Organizer->value, Role::PlatformAdmin->value, Role::SuperAdmin->value])
                         ->orWhere(fn ($captains) => $captains->where('role', Role::ClanCaptain->value)
                             ->where('scope_type', RoleScope::Clan->value)->where('scope_id', $clanId));
                 })))
@@ -52,7 +52,7 @@ final class PeopleController extends Controller
         return response()->json([
             'data' => $users->getCollection()->map(static function (User $user) use ($actor, $clanId): array {
                 $roles = $user->roleAssignments->filter(static fn (RoleAssignment $role): bool => $actor->isPlatformAdmin()
-                    || in_array($role->role, [Role::Organizer->value, Role::PlatformAdmin->value], true)
+                    || in_array($role->role, [Role::Organizer->value, Role::PlatformAdmin->value, Role::SuperAdmin->value], true)
                     || ($role->role === Role::ClanCaptain->value && $role->scope_type === RoleScope::Clan->value && $role->scope_id === $clanId));
 
                 return [
@@ -82,10 +82,14 @@ final class PeopleController extends Controller
             abort(403);
         }
         $allowedScopes = match (Role::from($data['role'])) {
+            Role::SuperAdmin => [RoleScope::Global->value],
             Role::PlatformAdmin => [RoleScope::Global->value],
             Role::Organizer => [RoleScope::Global->value, RoleScope::Event->value],
             Role::ClanCaptain => [RoleScope::Clan->value],
         };
+        if ($data['role'] === Role::SuperAdmin->value && ! $actor->isSuperAdmin()) {
+            abort(403, 'Only a super administrator can grant super administrator access.');
+        }
         if (! in_array($data['scope_type'], $allowedScopes, true)) {
             throw ValidationException::withMessages(['scope_type' => 'This role cannot be assigned at that scope.']);
         }
@@ -128,10 +132,21 @@ final class PeopleController extends Controller
         if (! $platformAdmin) {
             abort_unless($assignment->role === Role::ClanCaptain->value && $assignment->scope_type === RoleScope::Clan->value, 403);
         }
+        if ($assignment->role === Role::SuperAdmin->value && ! $actor->isSuperAdmin()) {
+            abort(403, 'Only a super administrator can revoke super administrator access.');
+        }
 
         DB::transaction(function () use ($request, $user, $assignment): void {
+            if ($assignment->role === Role::SuperAdmin->value && $assignment->scope_type === RoleScope::Global->value && $assignment->scope_id === '*') {
+                $admins = RoleAssignment::query()->where('role', Role::SuperAdmin->value)
+                    ->where('scope_type', RoleScope::Global->value)->where('scope_id', '*')
+                    ->orderBy('id')->lockForUpdate()->get();
+                if ($admins->count() <= 1) {
+                    throw ValidationException::withMessages(['role' => 'The last super administrator cannot be removed.']);
+                }
+            }
             if ($assignment->role === Role::PlatformAdmin->value && $assignment->scope_type === RoleScope::Global->value && $assignment->scope_id === '*') {
-                $admins = RoleAssignment::query()->where('role', Role::PlatformAdmin->value)
+                $admins = RoleAssignment::query()->whereIn('role', [Role::PlatformAdmin->value, Role::SuperAdmin->value])
                     ->where('scope_type', RoleScope::Global->value)->where('scope_id', '*')
                     ->orderBy('id')->lockForUpdate()->get();
                 if ($admins->count() <= 1) {

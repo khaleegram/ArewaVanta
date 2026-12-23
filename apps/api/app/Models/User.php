@@ -53,9 +53,14 @@ class User extends Authenticatable
             ->exists();
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(Role::SuperAdmin, RoleScope::Global, '*');
+    }
+
     public function isPlatformAdmin(): bool
     {
-        return $this->hasRole(Role::PlatformAdmin, RoleScope::Global, '*');
+        return $this->isSuperAdmin() || $this->hasRole(Role::PlatformAdmin, RoleScope::Global, '*');
     }
 
     /**

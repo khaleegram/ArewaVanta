@@ -10,6 +10,7 @@ import ClanMonthlyReport from "./ClanMonthlyReport";
 import CompetitionCheckIn from "./CompetitionCheckIn";
 import NotifyBanner from "./NotifyBanner";
 import { AppUpdateNotice, startAppUpdates } from "./AppUpdates";
+import { trackPageView } from "./analytics";
 import ResultManager from "./ResultManager";
 import CaptainInvite from "./CaptainInvite";
 import CompetitionOrganizerInvite from "./CompetitionOrganizerInvite";
@@ -49,6 +50,7 @@ const root = ReactDOM.createRoot(document.getElementById("root")!);
 const IntakeWorkspace = React.lazy(() => import("./IntakeWorkspace"));
 const AssistantChat = React.lazy(() => import("./AssistantChat"));
 const DayRegistration = React.lazy(() => import("./DayRegistration"));
+const AnalyticsDashboard = React.lazy(() => import("./AnalyticsDashboard"));
 
 function renderRoute() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -76,6 +78,7 @@ function renderRoute() {
   else if (checkInMatch) page = <CompetitionCheckIn eventId={decodeURIComponent(checkInMatch[1])} />;
   else if (monthlyMatch) page = <ClanMonthlyReport clanId={decodeURIComponent(monthlyMatch[1])} />;
   else if (path === "/manage/organizers") page = <OrganizerManager />;
+  else if (path === "/manage/analytics") page = <React.Suspense fallback={<p role="status">Loading analytics…</p>}><AnalyticsDashboard /></React.Suspense>;
   else if (managerResultsMatch) page = <ResultManager eventId={decodeURIComponent(managerResultsMatch[1])} />;
   else if (path === "/manage/register" || path === "/register") page = <React.Suspense fallback={<p role="status">Loading registration…</p>}><DayRegistration /></React.Suspense>;
   else if (path === "/manage/assistant/results" || path === "/assistant/results") page = <React.Suspense fallback={<p role="status">Loading organizer assistant…</p>}><IntakeWorkspace /></React.Suspense>;
@@ -188,6 +191,7 @@ function handleInternalNavigation(event: MouseEvent) {
   event.preventDefault();
   window.history.pushState(null, "", `${destination.pathname}${destination.search}${destination.hash}`);
   renderRoute();
+  trackPageView();
   if (destination.hash) {
     requestAnimationFrame(() => {
       const id = decodeURIComponent(destination.hash.slice(1));
@@ -209,15 +213,21 @@ function handleInternalNavigation(event: MouseEvent) {
   }
 }
 
+function handlePopState() {
+  renderRoute();
+  trackPageView();
+}
+
 document.addEventListener("click", handleInternalNavigation);
-window.addEventListener("popstate", renderRoute);
+window.addEventListener("popstate", handlePopState);
 renderRoute();
+trackPageView();
 const stopUpdates = startAppUpdates();
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     stopUpdates();
     document.removeEventListener("click", handleInternalNavigation);
-    window.removeEventListener("popstate", renderRoute);
+    window.removeEventListener("popstate", handlePopState);
   });
 }

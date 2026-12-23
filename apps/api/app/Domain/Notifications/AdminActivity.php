@@ -14,7 +14,7 @@ final class AdminActivity
 {
     public function record(User $actor, string $message): void
     {
-        $admins = User::query()->whereHas('roleAssignments', fn ($query) => $query->where('role', Role::PlatformAdmin->value)->where('scope_type', RoleScope::Global->value)->where('scope_id', '*'))->whereKeyNot($actor->id)->pluck('id');
+        $admins = User::query()->whereHas('roleAssignments', fn ($query) => $query->whereIn('role', [Role::SuperAdmin->value, Role::PlatformAdmin->value])->where('scope_type', RoleScope::Global->value)->where('scope_id', '*'))->whereKeyNot($actor->id)->pluck('id');
         $this->notifyUsers($admins->all(), $message, '/manage/directory');
     }
 

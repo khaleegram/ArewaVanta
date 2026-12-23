@@ -5,6 +5,7 @@ import type { AssistantThread, AssistantThreadSummary, AssistantMessageInput, As
 import type {
   AccountTeam,
   AccountTeamDetail,
+  AnalyticsDashboard,
   ApiData,
   ApiPage,
   AuthSession,
@@ -271,6 +272,8 @@ export const api = {
     request<ApiData<{ subscribed: boolean }>>("/push/subscriptions", { method: "POST", body, ...(token ? { token } : {}) }),
   pushUnsubscribe: (endpoint: string) =>
     request<void>("/push/subscriptions", { method: "DELETE", body: { endpoint } }),
+  analytics: (token: string, days: number, signal?: AbortSignal) =>
+    request<ApiData<AnalyticsDashboard>>("/manage/analytics", { token, query: { days }, signal }),
   rooms: (token: string, signal?: AbortSignal) =>
     request<ApiData<RoomItem[]>>("/manage/rooms", { token, signal }),
   roomSave: (token: string, dayId: string, body: { code: string; password: string; note: string; notify: boolean; every_captain: boolean }) =>
@@ -862,3 +865,16 @@ export const api = {
     return response.blob();
   },
 };
+
+/** Fire-and-forget first-party page-view beacon for the super admin analytics dashboard. */
+export function trackView(payload: { path: string; referrer: string | null; visitor_id: string }, token?: string | null): void {
+  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  void fetch(`${base}/analytics/view`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+    cache: "no-store",
+    keepalive: true,
+  }).catch(() => { /* analytics must never disrupt the page */ });
+}

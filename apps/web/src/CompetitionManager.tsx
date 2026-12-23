@@ -27,12 +27,19 @@ type Load<T> =
   | { status: "error"; message: string }
   | { status: "ready"; data: T };
 export type Session = { token: string; user: User };
+export function isSuperAdmin(user: User | null | undefined): boolean {
+  return !!user?.roles.some((role) => role.role === "super_admin");
+}
+export function canViewAnalytics(user: User | null | undefined): boolean {
+  return !!user?.roles.some((role) => role.role === "super_admin" || role.role === "platform_admin");
+}
 export function canAccessCompetitions(user: User | null | undefined): boolean {
-  return !!user?.roles.some(role => role.role === "platform_admin" || role.role === "organizer");
+  return !!user?.roles.some(role => role.role === "super_admin" || role.role === "platform_admin" || role.role === "organizer");
 }
 export function canManageCompetitions(user: User | null | undefined): boolean {
   return !!user?.roles.some(
     (role) =>
+      role.role === "super_admin" ||
       role.role === "platform_admin" ||
       (role.role === "organizer" && role.scope_type === "global"),
   );
@@ -150,10 +157,12 @@ export function Shell({
   children: React.ReactNode;
   session: Session | null;
   onLogout: () => void;
-  section?: "competitions" | "directory" | "organizers" | "assistant" | "register" | "teams";
+  section?: "competitions" | "directory" | "organizers" | "assistant" | "register" | "teams" | "analytics";
   overview?: boolean;
 }) {
   const organizer = !session || canAccessCompetitions(session.user);
+  const superAdmin = !!session && isSuperAdmin(session.user);
+  const analytics = !!session && canViewAnalytics(session.user);
   const captain = !!session?.user.roles.some(
     (role) => role.role === "clan_captain",
   );
@@ -167,7 +176,7 @@ export function Shell({
           <Brand href="/" />
           <div className="manage-head-actions">
             {session?.user.roles.some(
-              (role) => role.role === "platform_admin",
+              (role) => role.role === "platform_admin" || role.role === "super_admin",
             ) && <AdminAlerts token={session.token} />}
             {overview ? <details className="studio-account" onKeyDown={(e) => { if (e.key === "Escape") { e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}><summary aria-label="Account options"><Icon name="menu" /></summary><div>
               {session && <small>{session.user.name}</small>}
@@ -182,11 +191,12 @@ export function Shell({
       </header>
       <div className="manage-bar">
         <div className="manage-wrap">
-          <span>{organizer ? "ORGANIZER" : captain ? "CLAN CAPTAIN" : "MANAGEMENT"}</span>
+          <span>{superAdmin ? "SUPER ADMIN" : organizer ? "ORGANIZER" : captain ? "CLAN CAPTAIN" : "MANAGEMENT"}</span>
           <nav
             className="manage-nav"
-            aria-label={organizer ? "Organizer navigation" : "Clan navigation"}
+            aria-label={superAdmin ? "Super admin navigation" : organizer ? "Organizer navigation" : "Clan navigation"}
           >
+            {analytics && <a href="/manage/analytics" aria-current={section === "analytics" ? "page" : undefined}>Analytics</a>}
             {organizer && (
               <a
                 href="/manage/competitions"
@@ -634,7 +644,7 @@ function EventWorkspace({
   const completedGames = games.filter((game) => game.has_results).length;
   const firstDate = event.days?.[0]?.date ?? null;
   const lastDate = event.days?.[event.days.length - 1]?.date ?? null;
-  const canInviteOrganizers = user.roles.some((role) => role.role === "platform_admin" || (role.role === "organizer" && (role.scope_type === "global" || (role.scope_type === "event" && role.scope_id === event.id))));
+  const canInviteOrganizers = user.roles.some((role) => role.role === "super_admin" || role.role === "platform_admin" || (role.role === "organizer" && (role.scope_type === "global" || (role.scope_type === "event" && role.scope_id === event.id))));
   const resultsUrl = `/manage/competitions/${encodeURIComponent(event.id)}/results`;
   const entriesUrl = "/manage/register";
   return (
@@ -651,7 +661,7 @@ function EventWorkspace({
       {(event.competition_type === "scrim" || event.recurrence)
         ? <ScrimRecurrenceControls token={token} event={event} onUpdated={setEvent} />
         : <p className="studio-date"><Icon name="calendar" />{formatDateRange(firstDate, lastDate)}</p>}
-      {canInviteOrganizers && <EventOrganizerAccess token={token} event={event} canAssignExisting={user.roles.some((role) => role.role === "platform_admin")} />}
+      {canInviteOrganizers && <EventOrganizerAccess token={token} event={event} canAssignExisting={user.roles.some((role) => role.role === "platform_admin" || role.role === "super_admin")} />}
       {event.skipped_at && <div className="studio-week-off" role="status"><strong>No games this week</strong><p>{event.skip_reason || "Slot and result entry are on hold for this week."}</p></div>}
       <div className="studio-overview-bar">
       <section className="studio-summary" aria-label="Selected weekend summary">
@@ -746,7 +756,7 @@ function EventOrganizerAccess({ token, event, canAssignExisting }: { token: stri
         {people.status === "loading" ? <p role="status">Loading accounts…</p> : people.status === "error" ? <p role="alert">{people.message}</p> : people.data.length ? <ul>
         {people.data.map((person) => {
           const assigned = person.roles.some((role) => role.role === "organizer" && role.scope_type === "event" && role.scope_id === event.id);
-          const global = person.roles.some((role) => (role.role === "organizer" && role.scope_type === "global") || role.role === "platform_admin");
+          const global = person.roles.some((role) => (role.role === "organizer" && role.scope_type === "global") || role.role === "platform_admin" || role.role === "super_admin");
           return <li key={person.id}><span><strong>{person.name}</strong><small>{person.email}</small></span>{assigned ? <b>Added</b> : global ? <b>Already has full access</b> : <button type="button" disabled={busy === person.id} onClick={() => void add(person)}>{busy === person.id ? "Adding…" : "Add organizer"}</button>}</li>;
         })}
         </ul> : <p>No accounts found.</p>}

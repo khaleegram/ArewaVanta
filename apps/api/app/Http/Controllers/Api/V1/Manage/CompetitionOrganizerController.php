@@ -29,7 +29,7 @@ final class CompetitionOrganizerController extends Controller
                     $query->where('role', Role::Organizer->value)
                         ->where('scope_type', RoleScope::Event->value)->whereIn('scope_id', $eventIds);
                 })->orWhere(function ($query): void {
-                    $query->whereIn('role', [Role::Organizer->value, Role::PlatformAdmin->value])
+                    $query->whereIn('role', [Role::Organizer->value, Role::PlatformAdmin->value, Role::SuperAdmin->value])
                         ->where('scope_type', RoleScope::Global->value)->where('scope_id', '*');
                 });
             })->orderBy('name')->get();
@@ -48,7 +48,7 @@ final class CompetitionOrganizerController extends Controller
             'event' => ['id' => $event->id, 'title' => $event->title, 'series_id' => $event->series_id],
             'members' => $members->map(static function (User $member): array {
                 $global = $member->roleAssignments->contains(fn ($role): bool =>
-                    in_array($role->role, [Role::Organizer->value, Role::PlatformAdmin->value], true)
+                    in_array($role->role, [Role::Organizer->value, Role::PlatformAdmin->value, Role::SuperAdmin->value], true)
                     && $role->scope_type === RoleScope::Global->value && $role->scope_id === '*');
 
                 return ['id' => $member->id, 'name' => $member->name, 'email' => $member->email, 'access' => $global ? 'global' : 'competition'];

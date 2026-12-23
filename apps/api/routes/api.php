@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CaptainInvitationController;
 use App\Http\Controllers\Api\V1\Manage\AdminActivityController;
+use App\Http\Controllers\Api\V1\Manage\AnalyticsController;
 use App\Http\Controllers\Api\V1\Manage\AssistantProposalController;
 use App\Http\Controllers\Api\V1\Manage\AuditController;
 use App\Http\Controllers\Api\V1\Manage\ClanMonthlyReportController;
@@ -97,6 +98,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/seasons/{season}/standings', SeasonStandingsController::class)->name('api.v1.seasons.standings');
         Route::get('/series/{series}/standings', SeriesStandingsController::class)->name('api.v1.series.standings');
     });
+    Route::post('/analytics/view', [AnalyticsController::class, 'view'])
+        ->middleware('throttle:120,1')
+        ->name('api.v1.analytics.view');
     Route::get('/push/config', [PushSubscriptionController::class, 'config'])->name('api.v1.push.config');
     Route::post('/push/subscriptions', [PushSubscriptionController::class, 'subscribe'])->middleware('throttle:20,1')->name('api.v1.push.subscribe');
     Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('api.v1.push.unsubscribe');
@@ -165,6 +169,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/seasons', [SeasonController::class, 'index'])->name('seasons.index');
         Route::post('/seasons', [SeasonController::class, 'store'])->name('seasons.store');
         Route::get('/seasons/{season}/standings', [SeasonController::class, 'standings'])->name('seasons.standings');
+        Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
         Route::get('/audit-logs', [AuditController::class, 'index'])->name('audit-logs.index');
         Route::post('/people/{user}/roles', [PeopleController::class, 'assign'])->name('people.roles.store');
         Route::delete('/people/{user}/roles/{assignment}', [PeopleController::class, 'revoke'])->name('people.roles.destroy');

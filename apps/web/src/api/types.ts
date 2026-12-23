@@ -270,7 +270,7 @@ export type User = {
   name: string;
   email: string;
   roles: {
-    role: "platform_admin" | "organizer" | "clan_captain";
+    role: "super_admin" | "platform_admin" | "organizer" | "clan_captain";
     scope_type: string;
     scope_id: string;
   }[];
@@ -716,4 +716,60 @@ export type RoomItem = {
   games: { index: number; map: string; starts_at: string }[];
   room: { code: string; password: string | null; note: string | null; sent_at: string | null; sent_to: number } | null;
   can_edit: boolean;
+};
+
+export type AnalyticsDashboard = {
+  generated_at: string;
+  timezone: string;
+  range_days: number;
+  overview: {
+    views_total: number;
+    visitors_total: number;
+    views_range: number;
+    visitors_range: number;
+    views_today: number;
+    visitors_today: number;
+    views_7d: number;
+    visitors_7d: number;
+    views_30d: number;
+    visitors_30d: number;
+    visitors_online: number;
+  };
+  daily: { date: string; label: string; views: number; visitors: number }[];
+  top_pages: { path: string; views: number; visitors: number }[];
+  sources: { source: string; views: number }[];
+  devices: { device: string; views: number }[];
+  browsers: { browser: string; views: number }[];
+  operating_systems: { os: string; views: number }[];
+  countries: { country: string; views: number }[];
+  recent_views: {
+    id: Id;
+    path: string;
+    viewed_at: string | null;
+    visitor_id: string;
+    user: string | null;
+    device: string;
+    browser: string | null;
+    os: string | null;
+    source: string;
+    country: string | null;
+  }[];
+  platform: {
+    users_total: number;
+    users_new_7d: number;
+    users_new_30d: number;
+    admins_total: number;
+    organizers_total: number;
+    clans_total: number;
+    squads_total: number;
+    squads_active: number;
+    players_total: number;
+    players_active: number;
+    events_total: number;
+    events_upcoming: number;
+    registrations_total: number;
+    rooms_total: number;
+  };
+  recent_users: { id: Id | number; name: string; email: string; created_at: string | null; roles: string[] }[];
+  recent_activity: { id: Id; action: string; entity_type: string | null; entity_id: string | null; actor: string | null; occurred_at: string | null }[];
 };

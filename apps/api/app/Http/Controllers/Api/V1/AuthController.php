@@ -94,7 +94,7 @@ final class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'roles' => $user->roleAssignments()->whereIn('role', ['platform_admin', 'organizer', 'clan_captain'])->orderBy('role')->orderBy('scope_type')->orderBy('scope_id')->get([
+            'roles' => $user->roleAssignments()->whereIn('role', ['super_admin', 'platform_admin', 'organizer', 'clan_captain'])->orderBy('role')->orderBy('scope_type')->orderBy('scope_id')->get([
                 'role',
                 'scope_type',
                 'scope_id',
